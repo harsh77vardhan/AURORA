@@ -1,0 +1,6 @@
+class,count,percentage,ratio_to_majority,ratio_to_minority,deficit_from_majority
+Normal,649,28.24,1.0,2.91,0
+Cataract,544,23.67,0.838,2.44,105
+Eyelid,525,22.85,0.809,2.35,124
+Conjunctivitis,357,15.54,0.55,1.6,292
+Uveitis,223,9.7,0.344,1.0,426

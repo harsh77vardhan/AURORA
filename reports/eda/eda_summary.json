@@ -1,0 +1,251 @@
+{
+  "primary_dataset": {
+    "resolved_root": "data/raw/eye-diseases-classification/Image Dataset on Eye Diseases Classification (Uveitis, Conjunctivitis, Cataract, Eyelid) with Symptoms and SMOTE Validation",
+    "total_valid_images": 2298,
+    "num_classes": 5,
+    "classes": [
+      {
+        "class": "Normal",
+        "count": 649,
+        "percentage": 28.24,
+        "ratio_to_majority": 1.0,
+        "ratio_to_minority": 2.91,
+        "deficit_from_majority": 0
+      },
+      {
+        "class": "Cataract",
+        "count": 544,
+        "percentage": 23.67,
+        "ratio_to_majority": 0.838,
+        "ratio_to_minority": 2.44,
+        "deficit_from_majority": 105
+      },
+      {
+        "class": "Eyelid",
+        "count": 525,
+        "percentage": 22.85,
+        "ratio_to_majority": 0.809,
+        "ratio_to_minority": 2.35,
+        "deficit_from_majority": 124
+      },
+      {
+        "class": "Conjunctivitis",
+        "count": 357,
+        "percentage": 15.54,
+        "ratio_to_majority": 0.55,
+        "ratio_to_minority": 1.6,
+        "deficit_from_majority": 292
+      },
+      {
+        "class": "Uveitis",
+        "count": 223,
+        "percentage": 9.7,
+        "ratio_to_majority": 0.344,
+        "ratio_to_minority": 1.0,
+        "deficit_from_majority": 426
+      }
+    ],
+    "imbalance_ratio_max_min": 2.91,
+    "file_extensions": {
+      ".jpg": 1767,
+      ".jpeg": 492,
+      ".png": 39
+    },
+    "pil_formats": {
+      "JPEG": 2259,
+      "PNG": 39
+    },
+    "color_modes": {
+      "RGB": 2259,
+      "RGBA": 39
+    },
+    "dimensions": {
+      "width": {
+        "min": 41,
+        "p25": 64.0,
+        "median": 205.0,
+        "mean": 217.67,
+        "p75": 303.5,
+        "max": 2657
+      },
+      "height": {
+        "min": 41,
+        "p25": 64.0,
+        "median": 163.0,
+        "mean": 168.26,
+        "p75": 224.0,
+        "max": 2513
+      },
+      "unique_resolutions_count": 1241,
+      "top_5_resolutions": [
+        {
+          "width": 275,
+          "height": 183,
+          "count": 57
+        },
+        {
+          "width": 56,
+          "height": 56,
+          "count": 37
+        },
+        {
+          "width": 55,
+          "height": 55,
+          "count": 36
+        },
+        {
+          "width": 54,
+          "height": 54,
+          "count": 36
+        },
+        {
+          "width": 58,
+          "height": 58,
+          "count": 34
+        }
+      ],
+      "images_below_224px_min_side": 1725
+    },
+    "aspect_ratio": {
+      "min": 0.5094,
+      "median": 1.1881,
+      "mean": 1.2453,
+      "max": 2.916,
+      "landscape_gt_1_05": 1398,
+      "near_square_0_95_to_1_05": 776,
+      "portrait_lt_0_95": 124
+    },
+    "file_size_kb": {
+      "min": 1.81,
+      "median": 7.61,
+      "mean": 18.2,
+      "max": 2034.52,
+      "total_mb": 40.85
+    },
+    "per_class_resolution_summary": [
+      {
+        "class": "Cataract",
+        "count": 544,
+        "aug_prefixed_count": 187,
+        "lt_100px_both_sides": 16,
+        "png_rgba_count": 4,
+        "mean_w": 288.0,
+        "mean_h": 230.2,
+        "min_w": 64,
+        "min_h": 57,
+        "max_w": 2657,
+        "max_h": 2513,
+        "median_ar": 1.252,
+        "mean_size_kb": 28.48
+      },
+      {
+        "class": "Conjunctivitis",
+        "count": 357,
+        "aug_prefixed_count": 39,
+        "lt_100px_both_sides": 0,
+        "png_rgba_count": 35,
+        "mean_w": 351.6,
+        "mean_h": 251.6,
+        "min_w": 117,
+        "min_h": 120,
+        "max_w": 741,
+        "max_h": 557,
+        "median_ar": 1.387,
+        "mean_size_kb": 39.92
+      },
+      {
+        "class": "Eyelid",
+        "count": 525,
+        "aug_prefixed_count": 84,
+        "lt_100px_both_sides": 36,
+        "png_rgba_count": 0,
+        "mean_w": 201.6,
+        "mean_h": 150.5,
+        "min_w": 61,
+        "min_h": 53,
+        "max_w": 351,
+        "max_h": 238,
+        "median_ar": 1.341,
+        "mean_size_kb": 7.22
+      },
+      {
+        "class": "Normal",
+        "count": 649,
+        "aug_prefixed_count": 0,
+        "lt_100px_both_sides": 649,
+        "png_rgba_count": 0,
+        "mean_w": 56.2,
+        "mean_h": 56.2,
+        "min_w": 41,
+        "min_h": 41,
+        "max_w": 89,
+        "max_h": 89,
+        "median_ar": 1.0,
+        "mean_size_kb": 3.6
+      },
+      {
+        "class": "Uveitis",
+        "count": 223,
+        "aug_prefixed_count": 30,
+        "lt_100px_both_sides": 7,
+        "png_rgba_count": 0,
+        "mean_w": 339.4,
+        "mean_h": 251.8,
+        "min_w": 69,
+        "min_h": 44,
+        "max_w": 612,
+        "max_h": 612,
+        "median_ar": 1.412,
+        "mean_size_kb": 26.7
+      }
+    ],
+    "data_quality": {
+      "corrupted_count": 0,
+      "corrupted_files": [],
+      "unusual_files_count": 0,
+      "unusual_files": [],
+      "aug_prefixed_total": 340,
+      "duplicates": {
+        "exact_sha256_duplicate_groups": 1,
+        "exact_sha256_redundant_files": 1,
+        "exact_sha256_cross_class_groups": 0,
+        "perceptual_dhash0_groups": 44,
+        "perceptual_dhash0_redundant_files": 45,
+        "perceptual_dhash0_cross_class_groups": 0,
+        "near_duplicate_dhash_le3_hash_pairs": 89,
+        "near_duplicate_dhash_le3_cross_class_pairs": 2,
+        "filenames_with_parenthetical_suffix": 4
+      }
+    }
+  },
+  "baseline_dataset_reference": {
+    "present": true,
+    "path": "data/raw/odir-5k",
+    "role": "baseline",
+    "modality": "retinal_fundus",
+    "annotations_file": "data/raw/odir-5k/full_df.csv",
+    "annotation_rows": 6392,
+    "annotation_columns": [
+      "ID",
+      "Patient Age",
+      "Patient Sex",
+      "Left-Fundus",
+      "Right-Fundus",
+      "Left-Diagnostic Keywords",
+      "Right-Diagnostic Keywords",
+      "N",
+      "D",
+      "G",
+      "C",
+      "A",
+      "H",
+      "M",
+      "O",
+      "filepath",
+      "labels",
+      "target",
+      "filename"
+    ],
+    "preprocessed_image_files": 6392
+  }
+}
