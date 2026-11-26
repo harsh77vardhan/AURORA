@@ -1,0 +1,89 @@
+{
+  "device_verified": "cpu",
+  "config_path": "configs/preprocessing_config.yaml",
+  "image_shape": [
+    3,
+    224,
+    224
+  ],
+  "resize_mode": "letterbox",
+  "batch_size": 32,
+  "class_to_idx": {
+    "Cataract": 0,
+    "Conjunctivitis": 1,
+    "Eyelid": 2,
+    "Normal": 3,
+    "Uveitis": 4
+  },
+  "splits": {
+    "train": {
+      "num_images": 1321,
+      "num_batches": 42,
+      "first_batch_shape": [
+        32,
+        3,
+        224,
+        224
+      ],
+      "class_counts": {
+        "Cataract": 245,
+        "Conjunctivitis": 220,
+        "Eyelid": 270,
+        "Normal": 455,
+        "Uveitis": 131
+      },
+      "tensor_value_range": [
+        -2.1179,
+        2.64
+      ]
+    },
+    "val": {
+      "num_images": 283,
+      "num_batches": 9,
+      "first_batch_shape": [
+        32,
+        3,
+        224,
+        224
+      ],
+      "class_counts": {
+        "Cataract": 53,
+        "Conjunctivitis": 47,
+        "Eyelid": 58,
+        "Normal": 97,
+        "Uveitis": 28
+      },
+      "tensor_value_range": [
+        -2.1179,
+        2.64
+      ]
+    },
+    "test": {
+      "num_images": 283,
+      "num_batches": 9,
+      "first_batch_shape": [
+        32,
+        3,
+        224,
+        224
+      ],
+      "class_counts": {
+        "Cataract": 53,
+        "Conjunctivitis": 47,
+        "Eyelid": 58,
+        "Normal": 97,
+        "Uveitis": 28
+      },
+      "tensor_value_range": [
+        -2.1179,
+        2.64
+      ]
+    }
+  },
+  "cross_split_sha256_overlaps": {
+    "train_val": 0,
+    "train_test": 0,
+    "val_test": 0
+  },
+  "eval_determinism_passed": true
+}
