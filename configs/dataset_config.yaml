@@ -1,0 +1,31 @@
+# Dataset configuration for ODIR-5K (Ocular Disease Intelligent Recognition)
+
+dataset:
+  name: odir-5k
+  description: "Ocular Disease Intelligent Recognition (ODIR-5K) fundus image dataset"
+  source: kaggle
+  kaggle_dataset: "andrewmvd/ocular-disease-recognition-odir5k"
+
+paths:
+  raw_dir: "data/raw"
+  processed_dir: "data/processed"
+  train_dir: "data/train"
+  val_dir: "data/val"
+  test_dir: "data/test"
+  annotations_file: "full_df.csv"
+
+classes:
+  N: "Normal"
+  D: "Diabetes"
+  G: "Glaucoma"
+  C: "Cataract"
+  A: "Age related Macular Degeneration"
+  H: "Hypertension"
+  M: "Pathological Myopia"
+  O: "Other diseases/abnormalities"
+
+splits:
+  train: 0.70
+  val: 0.15
+  test: 0.15
+  random_seed: 42
