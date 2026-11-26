@@ -54,14 +54,15 @@ def load_dataset_config(config_path: Path) -> tuple[str, Path]:
     with config_path.open("r", encoding="utf-8") as handle:
         config = yaml.safe_load(handle) or {}
 
-    dataset_cfg = config.get("dataset", {})
+    datasets_cfg = config.get("datasets", {})
+    dataset_cfg = datasets_cfg.get("baseline") or config.get("dataset", {})
     paths_cfg = config.get("paths", {})
 
     kaggle_dataset = dataset_cfg.get("kaggle_dataset", DEFAULT_KAGGLE_DATASET)
-    dataset_name = dataset_cfg.get("name", "odir-5k")
+    output_subdir = dataset_cfg.get("output_subdir") or dataset_cfg.get("name", "odir-5k")
     raw_dir = Path(paths_cfg.get("raw_dir", "data/raw"))
 
-    return kaggle_dataset, raw_dir / dataset_name
+    return kaggle_dataset, raw_dir / output_subdir
 
 
 def download_odir5k(kaggle_dataset: str, output_dir: Path) -> None:
