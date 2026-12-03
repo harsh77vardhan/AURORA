@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f6f3">
+  <meta name="description" content="Explore Aurora’s anterior eye screening research workflow with a private, offline demo.">
+  <title>Aurora | Eye screening demo</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./assets/icon-192.png">
+  <link rel="apple-touch-icon" href="./assets/icon-192.png">
+  <link rel="stylesheet" href="./src/styles.css">
+  <script type="module" src="./src/app.js"></script>
+</head>
+<body>
+  <a class="skip-link button button-primary" href="#workspace">Skip to workspace</a>
+  <header class="app-header">
+    <div class="shell header-inner">
+      <a class="brand" href="./" aria-label="Aurora home">
+        <img src="./assets/icon-192.png" width="40" height="40" alt="">
+        <span><strong>Aurora</strong><small>Ocular research</small></span>
+      </a>
+      <div class="header-actions">
+        <span class="tag demo-tag">Demo mode</span>
+        <button class="button button-outline install-button" id="install" type="button" aria-label="Install Aurora" hidden>
+          <svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#download"></use></svg>
+          <span>Install app</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="hero" aria-labelledby="title">
+      <img class="hero-image" src="./assets/sample-eye.webp" width="1440" height="720" alt="" fetchpriority="high">
+      <div class="reticle" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <div class="hero-content">
+        <p class="hero-label">Anterior eye screening</p>
+        <h1 id="title">Eye screening<br>starts here.</h1>
+        <p class="hero-description">Explore how Aurora takes a smartphone eye photo from capture to review.</p>
+        <button class="button button-primary" id="sample" type="button">
+          <svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#scan"></use></svg>
+          Try sample scan
+        </button>
+      </div>
+    </section>
+
+    <section class="workspace" id="workspace" aria-label="Screening workspace" tabindex="-1">
+      <ol class="steps" aria-label="Screening progress">
+        <li aria-current="step"><span class="step-number" aria-hidden="true">1</span><span>Capture</span></li>
+        <li><span class="step-number" aria-hidden="true">2</span><span>Quality check</span></li>
+        <li><span class="step-number" aria-hidden="true">3</span><span>Preview</span></li>
+      </ol>
+      <div class="workspace-grid">
+        <section class="panel main-panel" aria-labelledby="stage-title">
+          <h2 id="stage-title" tabindex="-1">Add an eye photo</h2>
+          <p class="panel-description" id="stage-description">Take a close-up of the front of one eye or choose a photo.</p>
+          <div id="capture-stage">
+            <div class="drop-zone" id="drop-zone" aria-describedby="formats">
+              <span class="tile tile-lg" aria-hidden="true"><svg class="icon"><use href="./assets/icons.svg#upload-photo"></use></svg></span>
+              <p class="drop-title">Drop a photo here</p>
+              <p id="formats" class="muted">JPG, PNG or WebP up to 10 MB</p>
+              <div class="button-row">
+                <button class="button button-teal" id="choose" type="button">Choose photo</button>
+                <button class="button button-outline" id="camera" type="button">
+                  <svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#camera"></use></svg>
+                  Use camera
+                </button>
+              </div>
+            </div>
+            <input id="file" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+            <input id="capture" type="file" accept="image/*" capture="environment" hidden>
+          </div>
+          <div id="quality-stage" hidden>
+            <div class="review-grid">
+              <img id="photo" class="photo-preview" alt="Eye photo selected for the quality check">
+              <div>
+                <span class="tag" id="photo-kind"></span>
+                <p class="check-title" id="check-title"></p>
+                <p class="muted" id="check-details"></p>
+                <p class="muted check-limits" id="check-limits"></p>
+              </div>
+            </div>
+            <div class="button-row stage-actions">
+              <button class="button button-teal" id="continue" type="button">View preview</button>
+              <button class="button button-outline" id="change" type="button">Change photo</button>
+            </div>
+          </div>
+          <div id="result-stage" hidden>
+            <div class="result-box">
+              <span class="tile tile-lg" aria-hidden="true"><svg class="icon"><use href="./assets/icons.svg#clipboard"></use></svg></span>
+              <div>
+                <span class="tag" id="preview-kind"></span>
+                <p class="check-title" id="preview-title"></p>
+                <p class="muted" id="preview-description"></p>
+              </div>
+            </div>
+            <div class="button-row stage-actions">
+              <button class="button button-teal" id="restart" type="button">Start over</button>
+              <button class="button button-outline" id="back" type="button">Back to quality check</button>
+            </div>
+          </div>
+          <p id="notice" class="notice" role="status"></p>
+        </section>
+
+        <aside class="panel checklist" aria-labelledby="checklist-title">
+          <h2 id="checklist-title">Capture checklist</h2>
+          <ul class="checklist-list">
+            <li>
+              <span class="tile" aria-hidden="true"><svg class="icon"><use href="./assets/icons.svg#sun"></use></svg></span>
+              <span><strong>Use even light</strong><small>Face a window and keep the flash off.</small></span>
+            </li>
+            <li>
+              <span class="tile" aria-hidden="true"><svg class="icon"><use href="./assets/icons.svg#scan"></use></svg></span>
+              <span><strong>Frame one eye</strong><small>Keep the iris and eyelids in view.</small></span>
+            </li>
+            <li>
+              <span class="tile" aria-hidden="true"><svg class="icon"><use href="./assets/icons.svg#focus"></use></svg></span>
+              <span><strong>Hold steady</strong><small>Tap to focus and check for blur.</small></span>
+            </li>
+          </ul>
+          <p class="privacy-note"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#lock"></use></svg> Photos stay on this device.</p>
+        </aside>
+      </div>
+      <noscript><p class="notice">Turn on JavaScript to use the demo.</p></noscript>
+    </section>
+  </main>
+
+  <footer class="shell app-footer">
+    <p><strong>Aurora</strong> <span>Research prototype. For demonstration only.</span></p>
+    <p id="connection"></p>
+  </footer>
+
+  <dialog id="install-help" aria-labelledby="install-title">
+    <form method="dialog">
+      <h2 id="install-title">Install Aurora</h2>
+      <p id="install-instructions"></p>
+      <button class="button button-teal">Done</button>
+    </form>
+  </dialog>
+</body>
+</html>
