@@ -1,7 +1,7 @@
 // Increment this version whenever a precached file changes.
 const scope = self.registration.scope;
 const CACHE_PREFIX = `aurora-shell:${scope}:`;
-const CACHE = `${CACHE_PREFIX}2`;
+const CACHE = `${CACHE_PREFIX}4`;
 const entry = new URL("./", scope).href;
 const index = new URL("./index.html", scope).href;
 const shell = new Set([
@@ -9,6 +9,9 @@ const shell = new Set([
   "./manifest.webmanifest",
   "./src/styles.css",
   "./src/app.js",
+  "./src/content.js",
+  "./src/photo.js",
+  "./src/views.js",
   "./assets/icons.svg",
   "./assets/icon-192.png",
   "./assets/icon-512.png",

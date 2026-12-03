@@ -1,229 +1,410 @@
-const byId = (id) => document.getElementById(id);
-const title = byId("stage-title");
-const description = byId("stage-description");
-const notice = byId("notice");
-const dropZone = byId("drop-zone");
-const photoPreview = byId("photo");
-const steps = [...document.querySelectorAll(".steps li")];
+import { copy, questions, scenarios } from "./content.js";
+import { captureFrame, openPhoto, SAMPLE_URL, startCamera, stopCamera, verifyImage } from "./photo.js";
+import { renderDialog, renderScreen } from "./views.js";
 
-const MAX_BYTES = 10_000_000;
-const MIN_EDGE = 480;
-const SAMPLE_URL = new URL("../assets/sample-eye.webp", import.meta.url).href;
-const stages = [
-  {
-    panel: byId("capture-stage"),
-    title: "Add an eye photo",
-    description: "Take a close-up of the front of one eye or choose a photo.",
-  },
-  {
-    panel: byId("quality-stage"),
-    title: "Check your photo",
-    description: "Review the framing and make sure the front of the eye is visible.",
-  },
-  {
-    panel: byId("result-stage"),
-    title: "Screening preview",
-    description: "See where a future research model would report its findings.",
-  },
-];
+const app = document.getElementById("app");
+const dialog = document.getElementById("info");
+const connection = document.getElementById("connection");
+const installButton = document.getElementById("install");
+const standalone = window.matchMedia("(display-mode: standalone)");
+const personalScreens = new Set(["questions", "capture", "review", "prepare", "result", "report", "referral"]);
+const newDraft = () => ({ screen: null, question: 0, answers: {}, photo: null, reviewed: false });
+const state = {
+  locale: "en",
+  screen: "home",
+  sample: null,
+  draft: newDraft(),
+  camera: { stream: null, pending: false, facing: "user", mirrored: true },
+  notice: null,
+};
 
-let selectedPhoto = null;
-let selectionId = 0;
+let operation = 0;
+let installPrompt;
+let installing = false;
 
-function setNotice(message, isError = false) {
-  notice.textContent = message;
-  notice.toggleAttribute("data-error", isError);
+function words() {
+  return copy[state.locale];
 }
 
-function showStage(index) {
-  const stage = stages[index];
+function localize(pair) {
+  return pair[state.locale === "en" ? 0 : 1];
+}
 
-  for (const [position, step] of steps.entries()) {
-    stages[position].panel.hidden = position !== index;
-    step.toggleAttribute("data-complete", position < index);
-    if (position === index) step.setAttribute("aria-current", "step");
-    else step.removeAttribute("aria-current");
+function syncChrome() {
+  const t = words();
+  document.documentElement.lang = state.locale;
+  document.title = t.pageTitle;
+  document.querySelector(".brand").setAttribute("aria-label", t.home);
+  document.querySelector(".locale").setAttribute("aria-label", t.language);
+  for (const element of document.querySelectorAll("[data-copy]")) {
+    element.textContent = t[element.dataset.copy];
   }
+  for (const button of document.querySelectorAll('[data-action="language"]')) {
+    button.setAttribute("aria-pressed", button.dataset.id === state.locale);
+  }
+  document.querySelector(".footer-actions [data-id=privacy]").hidden = state.screen === "home";
+  document.querySelector('[data-id="clear"]').hidden = !state.draft.screen;
+  syncConnection();
+}
 
-  setNotice("");
-  title.textContent = stage.title;
-  description.textContent = stage.description;
-  title.focus();
+function render({ focus = false } = {}) {
+  syncChrome();
+  app.dataset.screen = state.screen;
+  app.innerHTML = renderScreen(state, words(), localize);
+  if (state.camera.stream) attachCamera();
+
+  if (focus) {
+    app.firstElementChild.classList.add("screen-enter");
+    window.scrollTo(0, 0);
+    document.getElementById("screen-title").focus({ preventScroll: true });
+  }
+}
+
+function releaseCamera() {
+  stopCamera(state.camera.stream);
+  state.camera.stream = null;
+  state.camera.pending = false;
+  const video = document.getElementById("camera-video");
+  if (video) video.srcObject = null;
 }
 
 function releasePhoto() {
-  photoPreview.removeAttribute("src");
-  if (selectedPhoto && !selectedPhoto.sample) URL.revokeObjectURL(selectedPhoto.url);
-  selectedPhoto = null;
+  if (state.draft.photo) URL.revokeObjectURL(state.draft.photo);
+  state.draft.photo = null;
+  state.draft.reviewed = false;
 }
 
-function reset() {
-  selectionId += 1;
-  releasePhoto();
-  showStage(0);
+function show(screen) {
+  operation += 1;
+  releaseCamera();
+  state.notice = null;
+  state.screen = screen;
+  if (screen === "home" || screen === "samples") state.sample = null;
+  if (!state.sample && personalScreens.has(screen)) state.draft.screen = screen;
+  render({ focus: true });
 }
 
-async function validateFile(file) {
-  if (file.size > MAX_BYTES) throw new Error("Choose a photo that is 10 MB or smaller.");
-
-  const bytes = new Uint8Array(await file.slice(0, 12).arrayBuffer());
-  const jpeg = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
-  const png = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
-    .every((byte, index) => bytes[index] === byte);
-  const decoder = new TextDecoder();
-  const webp = decoder.decode(bytes.slice(0, 4)) === "RIFF" &&
-    decoder.decode(bytes.slice(8, 12)) === "WEBP";
-
-  if (!jpeg && !png && !webp) {
-    throw new Error("Choose a JPG, PNG or WebP photo.");
+function setNotice(key, error = false) {
+  state.notice = key ? { key, error } : null;
+  const element = document.getElementById("capture-notice");
+  if (element) {
+    element.textContent = key ? words()[key] : "";
+    element.classList.toggle("notice-error", error);
   }
 }
 
-async function openPhoto(file) {
-  const id = ++selectionId;
-  const sample = !file;
-  let url;
-
-  setNotice(sample ? "Opening the sample photo…" : "Checking your photo…");
-
-  try {
-    if (file) await validateFile(file);
-    if (id !== selectionId) return;
-
-    url = sample ? SAMPLE_URL : URL.createObjectURL(file);
-    const image = new Image();
-    image.src = url;
-
-    try {
-      await image.decode();
-    } catch {
-      throw new Error(sample
-        ? "The sample could not open. Try loading the page again."
-        : "This photo could not be opened. Choose another image.");
-    }
-
-    if (id !== selectionId) return;
-
-    releasePhoto();
-    selectedPhoto = { url, sample };
-    const { naturalWidth: width, naturalHeight: height } = image;
-    const largeEnough = Math.min(width, height) >= MIN_EDGE;
-
-    photoPreview.src = url;
-    photoPreview.alt = sample ? "Synthetic close-up of an eye" : "Your selected photo";
-    byId("photo-kind").textContent = sample ? "Synthetic sample" : "Your photo";
-    byId("check-title").textContent = largeEnough ? "Meets image size requirement" : "Try a larger photo";
-    byId("check-details").textContent = largeEnough
-      ? `${width} × ${height} pixels. The file opened successfully.`
-      : `${width} × ${height} pixels. Both sides need at least ${MIN_EDGE} pixels.`;
-    byId("check-limits").textContent = "Check lighting, focus and eye visibility yourself.";
-    byId("continue").disabled = !largeEnough;
-    showStage(1);
-  } catch (error) {
-    if (id === selectionId) {
-      setNotice(error.message || "The photo could not be read. Choose another image.", true);
-      notice.scrollIntoView({ block: "nearest" });
-    }
-  } finally {
-    if (file && url && selectedPhoto?.url !== url) URL.revokeObjectURL(url);
-  }
+function setFormError(key) {
+  document.getElementById("form-error").textContent = key ? words()[key] : "";
 }
 
-for (const [buttonId, inputId] of [["choose", "file"], ["camera", "capture"]]) {
-  const input = byId(inputId);
-  byId(buttonId).addEventListener("click", () => input.click());
-  input.addEventListener("change", () => {
-    const [file] = input.files;
-    input.value = "";
-    if (file) void openPhoto(file);
+function attachCamera() {
+  const video = document.getElementById("camera-video");
+  if (!video) return;
+
+  const stream = state.camera.stream;
+  const shutter = app.querySelector('[data-action="take-photo"]');
+  video.addEventListener("playing", () => {
+    if (!video.isConnected || stream !== state.camera.stream) return;
+    shutter.disabled = false;
+    if (state.notice?.key === "cameraConnecting") setNotice(null);
+  }, { once: true });
+  video.srcObject = stream;
+  void video.play().catch(() => {
+    if (video.isConnected && stream === state.camera.stream) cameraFailed("cameraMissing");
   });
 }
 
-dropZone.addEventListener("dragover", (event) => {
-  event.preventDefault();
-  event.dataTransfer.dropEffect = "copy";
-  dropZone.setAttribute("data-dragging", "");
-});
-dropZone.addEventListener("dragleave", (event) => {
-  if (!dropZone.contains(event.relatedTarget)) dropZone.removeAttribute("data-dragging");
-});
-dropZone.addEventListener("drop", (event) => {
-  event.preventDefault();
-  dropZone.removeAttribute("data-dragging");
-  const files = event.dataTransfer.files;
+function cameraFailed(key) {
+  releaseCamera();
+  state.notice = { key, error: true };
+  render();
+  app.querySelector('[data-action="camera"]').focus({ preventScroll: true });
+}
 
-  if (files.length === 1) {
-    void openPhoto(files[0]);
+async function openCamera(facing = state.camera.facing) {
+  const id = ++operation;
+  releaseCamera();
+
+  if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+    cameraFailed("cameraUnsupported");
+    return;
+  }
+
+  state.camera.pending = true;
+  state.notice = { key: "cameraRequest" };
+  render();
+
+  try {
+    const stream = await startCamera(facing);
+    if (id !== operation) {
+      stopCamera(stream);
+      return;
+    }
+
+    state.camera.pending = false;
+    state.camera.stream = stream;
+    state.camera.facing = facing;
+    const track = stream.getVideoTracks()[0];
+    state.camera.mirrored = (track.getSettings().facingMode || facing) === "user";
+    state.notice = { key: "cameraConnecting" };
+    track.addEventListener("ended", () => {
+      if (state.camera.stream === stream) cameraFailed("cameraEnded");
+    }, { once: true });
+    render();
+  } catch (error) {
+    if (id !== operation) return;
+    const denied = error.name === "NotAllowedError" || error.name === "SecurityError";
+    cameraFailed(denied ? "cameraDenied" : "cameraMissing");
+  }
+}
+
+async function loadPhoto(file, id) {
+  setNotice("fileReading");
+  let url;
+
+  try {
+    url = await openPhoto(file);
+    if (id !== operation) {
+      URL.revokeObjectURL(url);
+      return;
+    }
+
+    releasePhoto();
+    state.draft.photo = url;
+    show("review");
+  } catch (error) {
+    if (id !== operation) return;
+    setNotice(words()[error.message] ? error.message : "fileDecode", true);
+    app.querySelector('[data-action="pick-file"]').focus({ preventScroll: true });
+  }
+}
+
+function pickFile(file) {
+  const id = ++operation;
+  if (state.camera.pending) {
+    releaseCamera();
+    render();
+  }
+  void loadPhoto(file, id);
+}
+
+async function takePhoto() {
+  const video = document.getElementById("camera-video");
+  const id = ++operation;
+  try {
+    const file = await captureFrame(video);
+    if (id === operation) await loadPhoto(file, id);
+  } catch {
+    if (id === operation) setNotice("cameraCaptureError", true);
+  }
+}
+
+async function chooseSample(id) {
+  if (!Object.hasOwn(scenarios, id)) return;
+
+  const current = ++operation;
+  state.notice = { key: "fileReading" };
+  render();
+
+  try {
+    await verifyImage(SAMPLE_URL, "sampleError");
+    if (current !== operation) return;
+    state.sample = id;
+    show("prepare");
+  } catch {
+    if (current !== operation) return;
+    state.notice = { key: "sampleError", error: true };
+    render();
+    app.querySelector(`[data-action="scenario"][data-id="${id}"]`).focus({ preventScroll: true });
+  }
+}
+
+function previousQuestion() {
+  if (state.draft.question === 0) {
+    show("home");
+    return;
+  }
+  state.draft.question -= 1;
+  show("questions");
+}
+
+function continueQuestion(form) {
+  const question = questions[state.draft.question];
+  const answers = new FormData(form).getAll("answer");
+  if (!answers.length) {
+    setFormError("chooseAnswer");
+    form.elements.answer[0].focus();
+    return;
+  }
+
+  state.draft.answers[question.id] = question.multiple ? answers : answers[0];
+  if (state.draft.question === questions.length - 1) {
+    show("capture");
   } else {
-    selectionId += 1;
-    setNotice("Drop one photo at a time.", true);
+    state.draft.question += 1;
+    show("questions");
+  }
+}
+
+function questionChange(input) {
+  const question = questions[state.draft.question];
+  const options = [...input.form.querySelectorAll('input[name="answer"]')];
+  if (question.multiple && input.checked) {
+    // “None of these” is mutually exclusive with the other checkboxes.
+    for (const option of options) {
+      if (option !== input && (option.value === "none" || input.value === "none")) {
+        option.checked = false;
+      }
+    }
+  }
+
+  const selected = options.filter((option) => option.checked).map((option) => option.value);
+  state.draft.answers[question.id] = question.multiple ? selected : selected[0];
+  setFormError(null);
+}
+
+function continueReview(form) {
+  if (!form.elements.visible.checked) {
+    setFormError("confirmVisual");
+    form.elements.visible.focus();
+    return;
+  }
+
+  state.draft.reviewed = true;
+  show("prepare");
+}
+
+function clearCheck() {
+  dialog.close();
+  releasePhoto();
+  state.draft = newDraft();
+  state.camera.facing = "user";
+  show("home");
+}
+
+function showDialog(key) {
+  dialog.innerHTML = renderDialog(key, words());
+  dialog.showModal();
+}
+
+function syncConnection() {
+  connection.hidden = navigator.onLine;
+  connection.textContent = navigator.onLine ? "" : words().connection;
+}
+
+function syncInstall() {
+  installButton.hidden = installing || !window.isSecureContext || standalone.matches || navigator.standalone === true;
+}
+
+async function install() {
+  const prompt = installPrompt;
+  installPrompt = null;
+  if (prompt) {
+    installing = true;
+    syncInstall();
+    try {
+      await prompt.prompt();
+      return;
+    } catch {
+      // A browser may invalidate its prompt after it was offered.
+    } finally {
+      installing = false;
+      syncInstall();
+    }
+  }
+  showDialog("install");
+}
+
+const handlers = {
+  home: () => show("home"),
+  language: (id) => {
+    if (!Object.hasOwn(copy, id) || id === state.locale) return;
+    state.locale = id;
+    render();
+  },
+  start: () => show(state.draft.screen ?? "questions"),
+  samples: () => show("samples"),
+  scenario: chooseSample,
+  "question-back": previousQuestion,
+  "capture-back": () => show("questions"),
+  camera: () => openCamera(),
+  "switch-camera": () => openCamera(state.camera.facing === "user" ? "environment" : "user"),
+  "take-photo": takePhoto,
+  "pick-file": () => document.getElementById("photo-file").click(),
+  retake: () => {
+    releasePhoto();
+    show("capture");
+  },
+  "skip-photo": () => {
+    releasePhoto();
+    show("prepare");
+  },
+  "prepare-back": () => show(state.sample ? "samples" : state.draft.photo ? "review" : "capture"),
+  prepare: () => show("prepare"),
+  result: () => show("result"),
+  report: () => show("report"),
+  referral: () => show("referral"),
+  dialog: showDialog,
+  "close-dialog": () => dialog.close(),
+  "clear-check": clearCheck,
+  install,
+};
+
+document.addEventListener("click", (event) => {
+  const control = event.target.closest("[data-action]");
+  if (!control) return;
+  event.preventDefault();
+  void handlers[control.dataset.action](control.dataset.id);
+});
+
+app.addEventListener("change", (event) => {
+  const input = event.target;
+  if (input.name === "answer") questionChange(input);
+  if (input.name === "visible") {
+    state.draft.reviewed = input.checked;
+    setFormError(null);
+  }
+  if (input.id === "photo-file") {
+    const [file] = input.files;
+    input.value = "";
+    if (file) pickFile(file);
   }
 });
 
-byId("sample").addEventListener("click", () => void openPhoto());
-byId("change").addEventListener("click", reset);
-byId("restart").addEventListener("click", reset);
-byId("back").addEventListener("click", () => showStage(1));
-byId("continue").addEventListener("click", () => {
-  const { sample } = selectedPhoto;
-  byId("preview-kind").textContent = sample ? "Simulated output" : "Capture preview";
-  byId("preview-title").textContent = sample ? "Further review suggested" : "Photo ready for review";
-  byId("preview-description").textContent = sample
-    ? "This scripted outcome shows how a screening report could flag a photo for professional review. It contains no clinical finding."
-    : "Your photo passed the file and size checks. This demo produces no clinical finding.";
-  showStage(2);
+app.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const form = event.target;
+  if (form.dataset.form === "question") continueQuestion(form);
+  if (form.dataset.form === "review") continueReview(form);
 });
-
-const installButton = byId("install");
-const standalone = window.matchMedia("(display-mode: standalone)");
-let installPrompt;
-
-function syncInstallButton() {
-  installButton.hidden = !window.isSecureContext || standalone.matches || navigator.standalone === true;
-}
 
 window.addEventListener("beforeinstallprompt", (event) => {
   event.preventDefault();
   installPrompt = event;
-  syncInstallButton();
 });
 window.addEventListener("appinstalled", () => {
   installPrompt = null;
   installButton.hidden = true;
 });
-standalone.addEventListener("change", syncInstallButton);
-installButton.addEventListener("click", async () => {
-  const prompt = installPrompt;
-  installPrompt = null;
-
-  if (prompt) {
-    try {
-      await prompt.prompt();
-      return;
-    } catch {
-      // The browser may have invalidated the prompt. Show manual instructions.
-    }
-  }
-
-  byId("install-instructions").textContent =
-    "Open your browser menu and look for Install app. In Safari on iPhone, use Share and choose Add to Home Screen.";
-  byId("install-help").showModal();
-});
-syncInstallButton();
-
-const connection = byId("connection");
-function syncConnection() {
-  if (!navigator.onLine) connection.textContent = "Offline";
-  else connection.textContent = navigator.serviceWorker?.controller ? "Offline ready" : "";
-}
-
+standalone.addEventListener("change", syncInstall);
 window.addEventListener("online", syncConnection);
 window.addEventListener("offline", syncConnection);
+window.addEventListener("pagehide", () => {
+  operation += 1;
+  releaseCamera();
+});
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted) {
+    state.notice = null;
+    render();
+  }
+});
 
 if ("serviceWorker" in navigator && window.isSecureContext) {
-  navigator.serviceWorker.addEventListener("controllerchange", syncConnection);
   navigator.serviceWorker.register("./sw.js").catch((error) => {
-    console.warn("Aurora offline setup failed.", error);
+    console.warn("AURORA offline setup failed.", error);
   });
 }
-syncConnection();
+
+syncInstall();
+render();

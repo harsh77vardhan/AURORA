@@ -8,11 +8,11 @@ AURORA stands for Automated Unified Retinal & Ocular Recognition Assistant. Its 
 
 ## What is in this delivery
 
-The hackathon MVP is a static, installable PWA in [`frontend/`](frontend/README.md). It demonstrates **Capture → Quality check → Preview** with a bundled synthetic photo or a user-selected photo. Capture supports native mobile camera selection, a file picker, and drag and drop. The browser verifies file signatures, decodes the image, and checks file size and resolution. The capture checklist covers framing, light, and blur for human review.
+The redesign is a static, installable PWA in [`frontend/`](frontend/README.md). It provides an English and Hindi guided check with six symptom questions, browser camera or local photo selection, manual review or a photo skip, summary, report, and referral preview. A draft stays in tab memory while navigating, including when opening a separate sample. Refreshing or clearing the check discards it.
 
-The sample shows a scripted review outcome. A personal photo gets a technical capture status only. The PWA runs independently of the Python research model. In a secure browser context, the service worker precaches the app shell and demo assets, including the synthetic sample. Users can run the same demo offline after an initial successful visit.
+Photo handling verifies the file signature and decoding, with a 10 MB file limit. The person using the app confirms eye visibility. The frontend has no automated photo usability model and uses no dimension threshold. The three fictional cases demonstrate green, yellow, and red with preset symptoms, a synthetic photo, and scripted guidance. The personal flow produces a summary without assigning risk. Referral providers and booking remain placeholders.
 
-The sample image at `frontend/assets/sample-eye.webp` was generated with built-in ImageGen, then resized and compressed. The prompt requested a photorealistic macro photograph of one open eye, a slate green iris near the right side, a dark left side for the headline, and no text or graphic overlays. It serves as a demo fixture.
+The service worker caches a fixed list of public shell files and the synthetic demo asset. No answers, photo blobs, or reports go into persistent storage or a network request. The app and examples work offline after a successful visit. The sample image at `frontend/assets/sample-eye.webp` is a synthetic close-up generated for the initial MVP and reused here.
 
 ## Start the demo
 
@@ -22,14 +22,16 @@ Run from the repository root:
 python3 -m http.server 4173 --bind 127.0.0.1 --directory frontend
 ```
 
-Open [http://127.0.0.1:4173](http://127.0.0.1:4173). Use **Try sample scan → View preview** for the quickest walkthrough. The [frontend guide](frontend/README.md) covers device access, verification, offline use, and refreshing cached builds.
+Open [http://127.0.0.1:4173](http://127.0.0.1:4173). Use **Explore sample results → choose a case → View guidance** for the quickest walkthrough, or **Start eye check** for the full flow. The [frontend guide](frontend/README.md) covers device access, verification, offline use, and refreshing cached builds.
 
 ## Where to look
 
 | Path | Purpose |
 | --- | --- |
 | `frontend/index.html`, `frontend/src/styles.css` | Screen markup, typography, and responsive layout |
-| `frontend/src/app.js` | Capture, validation, preview, image lifetime, and install flow |
+| `frontend/src/app.js` | Tab session, navigation, camera lifecycle, and install flow |
+| `frontend/src/content.js`, `frontend/src/views.js` | Bilingual copy, question and sample definitions, and reusable view components |
+| `frontend/src/photo.js` | Local file checks, video constraints, and frame capture |
 | `frontend/manifest.webmanifest`, `frontend/sw.js` | PWA metadata, icon entries, and offline app shell |
 | `backend/` | Placeholder for a future inference API |
 | `configs/dataset_config.yaml`, `configs/preprocessing_config.yaml` | Dataset roles and preprocessing settings |
@@ -49,7 +51,7 @@ Open [http://127.0.0.1:4173](http://127.0.0.1:4173). Use **Try sample scan → V
 
 - Keep personal eye images, credentials, raw datasets, and checkpoints out of demo commits and static deployments. Use the synthetic fixture when presenting the workflow.
 - Keep personal images local to the tab. Avoid adding uploads, persistence, external fonts, or analytics to the offline demo without a project decision.
-- Do not use the demo to diagnose, clear, or triage a person. The gate checks format, decoding, byte size, and dimensions. Automatic blur, lighting, and eye detection are future work.
+- Do not use the demo to diagnose, clear, or triage a person. File checks cover format, decoding, and byte size. People review the photo themselves. Automatic blur, lighting, and eye detection are future work.
 - Keep source labels on example results. Do not present model scores as calibrated clinical risks.
 - Keep ODIR-5K separate from the primary dataset and keep augmented or duplicate samples from leaking across splits.
 
@@ -57,4 +59,4 @@ Open [http://127.0.0.1:4173](http://127.0.0.1:4173). Use **Try sample scan → V
 
 1. Review and commit the research baseline separately. Preserve the current data splits and document the checkpoint and inference entry point.
 2. Measure model performance on consented smartphone captures, including high-resolution healthy eyes, the underrepresented Uveitis class, and non-eye images. Add automatic quality checks and confidence calibration before connecting an inference response to the UI.
-3. Define the backend request and response, including retake and unsupported-image outcomes. Keep the offline sample route available for judging and verify camera capture and installation on real Android and iOS devices.
+3. Define a validated backend request and response, including retake and unsupported-image outcomes. Validate both language variants with intended users. Verify camera capture and installation on real Android and iOS devices. Provider lookup and referrals need a real service and regional review before use.

@@ -1,42 +1,42 @@
-# Aurora PWA
+# AURORA guided eye check
 
-A static demo of Aurora’s smartphone anterior eye screening workflow. The interface runs in the browser with zero third-party runtime dependencies.
+A bilingual, installable research preview of AURORA’s smartphone anterior eye screening journey. The frontend uses HTML, CSS, and native JavaScript modules. It has one static entry point and no dependency install or build step.
 
-## Run locally
+## Start the preview
 
-From the repository root, with Python 3 available:
+From the repository root:
 
 ```sh
 python3 -m http.server 4173 --bind 127.0.0.1 --directory frontend
 ```
 
-Open [http://127.0.0.1:4173](http://127.0.0.1:4173). For a demo on another device, serve the contents of this folder from an HTTPS static host. HTTPS and loopback origins support the service worker and app installation. [PWA install requirements](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Making_PWAs_installable)
+Open [http://127.0.0.1:4173](http://127.0.0.1:4173). To test from another device, use an HTTPS static host for the `frontend/` directory. A network IP served over plain HTTP will generally disable the PWA service worker and browser camera APIs. [Camera secure contexts](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia) · [PWA install requirements](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Making_PWAs_installable)
 
-## Judge walkthrough
+## Try both journeys
 
-1. Select **Try sample scan**. Aurora loads the included synthetic eye photo.
-2. Show **Quality check**. It reports the decoded size and reminds the presenter to assess lighting, focus, and framing visually.
-3. Select **View preview** to show the clearly labeled scripted review outcome.
-4. Select **Start over** to demonstrate camera capture, file selection, or drag and drop. Personal images receive a capture preview after passing the format and size checks.
-5. Once the footer says **Offline ready**, turn off network access and reload. The sample demo remains available. Use **Install app** or the browser’s install menu on supported devices.
+- **Start eye check** walks through six short questions, camera or photo picker, manual photo review, summary, report, and referral preview. You can switch between English and Hindi during a check, leave the photo out, return home and resume, or clear the draft.
+- **Explore sample results** includes three fictional cases covering green, yellow, and red. The examples use fixed answers, a synthetic photo, and scripted next steps. Personal answers or photos never trigger a risk band.
+- **Offline** is available after an initial successful visit. The app shell, questions, on-device photos, static reports, and samples are available from the browser. The prototype has no screening or booking service.
 
-The browser accepts decodable JPEG, PNG, and WebP files up to 10 MB with a minimum 480-pixel shortest edge. Camera capture uses the browser’s native picker. Desktop, device, and browser behavior can vary. Photos remain in memory for the current tab and are released when replaced or reset.
+The camera requests video only after **Open camera**. It stops its tracks on leaving the screen or during a camera switch. The picker accepts decodable JPEG, PNG, and WebP images up to 10 MB. Photo review checks successful decoding and asks users to confirm what they can see. Dimensions never determine photographic usability or disease risk.
 
-## Working on the app
+## Code and verification
 
-- `index.html` contains the screen structure and copy.
-- `src/styles.css` contains the layout and visual styles.
-- `src/app.js` handles capture, file validation, the sample, and installation.
-- `manifest.webmanifest` declares app metadata and icons.
-- `sw.js` caches a fixed list of public UI files. Bump its cache version after changes to those files. Close tabs controlled by a previous worker before reopening to see a new version, or use DevTools’ **Update on reload** while developing.
-- `assets/` contains the generated synthetic sample, original Aurora icon PNGs, and line icons.
-
-Optional syntax and JSON checks from the repo root:
+| File | Role |
+| --- | --- |
+| `index.html` | Static app shell, language controls, footer, dialog |
+| `src/styles.css` | Visual tokens, components, responsive and reduced-motion rules |
+| `src/content.js` | English and Hindi copy, questions, and fictional cases |
+| `src/views.js` | Shared controls and journey rendering |
+| `src/app.js` | Session state, navigation, camera lifecycle, installation |
+| `src/photo.js` | File verification, local image decoding, and frame capture |
+| `manifest.webmanifest`, `sw.js` | Install metadata and offline allowlist |
 
 ```sh
-node --check frontend/src/app.js
-node --check frontend/sw.js
+for script in frontend/src/*.js frontend/sw.js; do node --check "$script" || exit; done
 python3 -m json.tool frontend/manifest.webmanifest
 ```
 
-See the [repository handoff](../context.md) for project scope, data boundaries, and integration plans.
+Increase the cache version in `sw.js` when a precached file changes. An open tab can keep an older worker running. Close the old app tabs and reopen the preview to let the new worker take over. Photos, answers, and reports stay in memory and are outside the precache.
+
+The general urgent eye care copy is based on [NHS vision loss](https://www.nhs.uk/conditions/vision-loss/) and [NHS eye injuries](https://www.nhs.uk/conditions/Eye-injuries/) guidance. See the [repository handoff](../context.md) for research and integration context.

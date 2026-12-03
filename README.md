@@ -70,13 +70,13 @@ AURORA/
 
 ## Try the hackathon demo
 
-The [Aurora PWA](frontend/README.md) includes a synthetic sample, local photo capture, and an offline screening preview. Run it from the repository root:
+The [Aurora PWA](frontend/README.md) includes an English and Hindi symptom flow, local photo capture, an on-screen report, and three fictional screening examples. Run it from the repository root:
 
 ```bash
 python3 -m http.server 4173 --bind 127.0.0.1 --directory frontend
 ```
 
-Open [http://127.0.0.1:4173](http://127.0.0.1:4173) and select **Try sample scan**. Read [context.md](context.md) for the project handoff, dependencies, and next steps.
+Open [http://127.0.0.1:4173](http://127.0.0.1:4173) and select **Start eye check** or **Explore sample results**. Read [context.md](context.md) for the project handoff, dependencies, and next steps.
 
 ## Getting Started
 
