@@ -9,3 +9,5 @@ This directory contains standalone utility scripts for project automation, data 
 - `verify_preprocessing.py`: Verifies CPU DataLoader batch generation, image readability, tensor shapes, and split isolation without model training.
 
 - `audit_incoming_data.py`: Audits separate incoming images and optional existing reference datasets; writes manifests, duplicate candidates and a clinical/quality review sheet. See `docs/data_intake.md`. Does not assign clinical labels or training splits.
+
+- `run_public_data_pipeline.py`: End-to-end pinned public acquisition, source-aware representation, global deduplication, research splits, RGB preparation, EDA and CPU batch verification. See `docs/public_data_pipeline.md`.

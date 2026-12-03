@@ -1,3 +1,7 @@
+# Scope note
+
+For the completed public-only research workflow, use [public_data_pipeline.md](public_data_pipeline.md). The stricter review workflow below remains available for future clinical labeling; it is not a prerequisite for public research-data preparation.
+
 # Data intake and review
 
 This phase covers source discovery, provenance, technical image audit and preparation for clinical review. Data expansion is complete only when actual new images, rights, labels and independent evaluation groups have been reviewed. Downloading a dataset or passing decoding checks does not complete those requirements.

@@ -1,0 +1,14 @@
+{
+  "README.md": "5ebbbf36bb7722214112cddeb63f864bfdfdcd229299e28ece7ca00632c90f72",
+  "acquisition_receipts.json": "e0f30db2c954d6c27659af071b5e216404022ff28587616e241ec53bc63d48e8",
+  "config_snapshot.json": "0410d1bc5427f9b55fe8162e682007b01c03c39031ce2c4cbade90dca4202e1c",
+  "duplicate_pairs.csv": "0f8366a9cce17cb5063d952dbc92282427d818735f6f431457573889b6b1ec44",
+  "environment.json": "60fd9cc2532a3128b0425614093e1665329154771fea196add0c86727a3b158e",
+  "image_properties.svg": "8ecd9bb90d7a2dc95c96e3a1fc703675ed583f736001d0bf56a467e9db73b835",
+  "manifest.csv": "09d951842658b3a418a2b47e95af12c06e5ef6bc737b95d16d4a17a4085e4987",
+  "pipeline_code_checksums.json": "ad1210fcd664f37b0634648a4e774543fbd507b52c6ed9aa789b842a2272e92c",
+  "review_queue.csv": "2a5442e98caebd5c8b2d7f4c1cbf345d4ed1fee077479a291b75f7cd2245b453",
+  "source_class_statistics.csv": "ec85415ef42d5d0843a8c8b989b55673dd83d7ceaa1721640c13027f39e9a928",
+  "source_coverage.svg": "fcae9946f56ef31151193600ad416c3be12be914f45217ad3739f0d6b1775239",
+  "summary.json": "ee3a88478a8b3552d0c8069aaf68685bf3fd69515605952485b34333500febe8"
+}

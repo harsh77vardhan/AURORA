@@ -94,5 +94,8 @@
         "Healthy class is fundus photography; anterior portion is Pterygium"
       ]
     }
-  ]
+  ],
+  "public_research_registry": "configs/public_data.json",
+  "public_research_status": "acquired_prepared_and_verified",
+  "clinical_sources_outside_current_scope": true
 }

@@ -1,3 +1,7 @@
+# Superseded by the completed public-data research phase
+
+The historical status below described the clinical-data expansion plan. The current public-only scope is documented in [public_data_pipeline.md](public_data_pipeline.md) and [public_data_card.md](public_data_card.md), with actual run evidence in [the generated EDA](../reports/public_data/v1/README.md). Public upstream labels can be used for research preparation without representing them as independently verified clinical labels.
+
 # Data phase status
 
 Reviewed on 4 December 2026. Branch: docs/healthy-eye-data-audit; PR #1.

@@ -70,3 +70,7 @@ The earlier statement that no checked candidate has a public reusable download h
 A second source, [Shao et al., 2026](https://www.nature.com/articles/s41597-026-08179-y), provides clinically assessed eyelid images through Synapse under a signed DUA and certified account. Acquisition uses Canon/Sony cameras and standardized lighting; Normal eyelid is a structural eyelid definition, not a comprehensive healthy-eye diagnosis. It is an adjacent-task source rather than verified smartphone evaluation data.
 
 The original Kaggle archive was successfully downloaded and independently machine-audited. See reports/primary_intake_summary.json and docs/data_phase_status.md. The audit reconfirms the Normal-resolution confound. The pipeline's clinical and quality review fields remain pending; machine scanning does not certify disease labels.
+
+## Public-only scope completed
+
+Public acquisition now uses three checksummed Kaggle archives, including an expanded five-class collection. The Mendeley download problem does not block this public research workflow. See `public_data_pipeline.md`, `public_data_card.md`, and `../reports/public_data/v1/README.md`. Restricted clinical leads remain outside the current scope.
