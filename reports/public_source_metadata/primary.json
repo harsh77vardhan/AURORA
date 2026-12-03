@@ -1,0 +1,10 @@
+{
+  "ref": "orvile/eye-diseases-classification",
+  "title": "Eye Diseases Classification",
+  "currentVersionNumber": 1,
+  "isPrivate": false,
+  "licenseName": "Attribution 4.0 International (CC BY 4.0)",
+  "lastUpdated": "2026-03-24T19:57:44.277Z",
+  "description_present": true,
+  "description_summary": "Five eye-image classes. Publisher describes web search collection and specialist review. The downloaded archive requires its own counts and duplicate audit."
+}

@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "seed": 42,
+  "split_ratios": {
+    "train": 0.7,
+    "val": 0.15,
+    "test": 0.15
+  },
+  "near_duplicate_hamming_threshold": 3,
+  "sources": [
+    {
+      "id": "primary",
+      "kaggle_ref": "orvile/eye-diseases-classification",
+      "version": 1,
+      "source_url": "https://www.kaggle.com/datasets/orvile/eye-diseases-classification",
+      "metadata_url": "https://www.kaggle.com/api/v1/datasets/view/orvile/eye-diseases-classification",
+      "download_url": "https://www.kaggle.com/api/v1/datasets/download/orvile/eye-diseases-classification?datasetVersionNumber=1",
+      "publisher_stated_license": "CC BY 4.0",
+      "role": "research_classification",
+      "label_map": {
+        "Normal": "Normal",
+        "Cataract": "Cataract",
+        "Conjunctivitis": "Conjunctivitis",
+        "Eyelid": "Eyelid",
+        "Uveitis": "Uveitis"
+      },
+      "label_status": "upstream_public_label",
+      "archive_sha256": "bb1f37c821d144c3be6841b005e16ce811ce0ea86fd736663afb99da406cafa3",
+      "upstream_url": "https://data.mendeley.com/datasets/n9zp473wfw/1",
+      "independent_clinical_validation": false,
+      "participant_ids_available": false,
+      "capture_protocol": "web-sourced (upstream description)"
+    },
+    {
+      "id": "mobile",
+      "kaggle_ref": "orvile/mobile-eye-diseases-classification",
+      "version": 1,
+      "source_url": "https://www.kaggle.com/datasets/orvile/mobile-eye-diseases-classification",
+      "metadata_url": "https://www.kaggle.com/api/v1/datasets/view/orvile/mobile-eye-diseases-classification",
+      "download_url": "https://www.kaggle.com/api/v1/datasets/download/orvile/mobile-eye-diseases-classification?datasetVersionNumber=1",
+      "publisher_stated_license": "MIT",
+      "role": "research_classification",
+      "label_map": {
+        "Normal": "Normal",
+        "Cataract": "Cataract",
+        "Conjunctivitis": "Conjunctivitis",
+        "Eyelid": "Eyelid",
+        "Uveitis": "Uveitis"
+      },
+      "label_status": "upstream_public_label",
+      "archive_sha256": "0bcb95f37e39bb15bed5ea8e05ca2cb6e1d473055b37e30b20b798e2fc23916e",
+      "independent_clinical_validation": false,
+      "participant_ids_available": false,
+      "capture_protocol": "not documented in Kaggle metadata; smartphone origin not verified"
+    },
+    {
+      "id": "conjunctivitis",
+      "kaggle_ref": "revengerdna/conjunctivitis-dataset",
+      "version": 1,
+      "source_url": "https://www.kaggle.com/datasets/revengerdna/conjunctivitis-dataset",
+      "metadata_url": "https://www.kaggle.com/api/v1/datasets/view/revengerdna/conjunctivitis-dataset",
+      "download_url": "https://www.kaggle.com/api/v1/datasets/download/revengerdna/conjunctivitis-dataset?datasetVersionNumber=1",
+      "publisher_stated_license": "MIT",
+      "role": "candidate_provenance_review",
+      "label_map": {
+        "Normal": "Normal",
+        "Effected": "UnspecifiedAbnormal"
+      },
+      "label_status": "upstream_public_label",
+      "archive_sha256": "d7dd09e54f0b3b02d8ad62e83704976827a37f3887435cf39c116d610a15b36f",
+      "independent_clinical_validation": false,
+      "participant_ids_available": false,
+      "capture_protocol": "not documented in Kaggle metadata; smartphone origin not verified"
+    }
+  ]
+}

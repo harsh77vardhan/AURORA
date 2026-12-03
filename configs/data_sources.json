@@ -1,0 +1,101 @@
+{
+  "reviewed_on": "2026-12-04",
+  "sources": [
+    {
+      "source_id": "aurora_primary_kaggle",
+      "source_url": "https://www.kaggle.com/datasets/orvile/eye-diseases-classification",
+      "upstream_url": "https://data.mendeley.com/datasets/n9zp473wfw/1",
+      "publisher_stated_license": "CC BY 4.0 (upstream; existing project attribution)",
+      "permission_status": "publisher_license_verified",
+      "access_status": "downloaded_and_machine_audited",
+      "decision": "existing_baseline_only",
+      "limitations": [
+        "Normal thumbnails remain a source shortcut",
+        "Clinical labels and patient independence not independently certified by machine audit"
+      ]
+    },
+    {
+      "source_id": "mendeley_blepharitis_v1",
+      "title": "External Eye Photographs for Screening Referable Blepharitis",
+      "source_url": "https://data.mendeley.com/datasets/bp37vw4z8d/1",
+      "version": "1",
+      "doi": "10.17632/bp37vw4z8d.1",
+      "publisher_stated_license": "CC BY 4.0",
+      "permission_status": "publisher_license_verified",
+      "permission_reference": "https://data.mendeley.com/datasets/bp37vw4z8d/1",
+      "access_status": "download_attempt_failed",
+      "normal_archive_url": "https://data.mendeley.com/public-files/datasets/bp37vw4z8d/files/881b9183-f43e-464d-9cfa-6fd7d5c57db5/file_downloaded",
+      "abnormal_archive_url": "https://data.mendeley.com/public-files/datasets/bp37vw4z8d/files/8c59c347-0733-47a8-a5ea-fe7dad8fd9e3/file_downloaded",
+      "capture": "web_sourced_external_eye",
+      "candidate_labels": [
+        "Normal",
+        "Blepharitis"
+      ],
+      "decision": "candidate_only",
+      "limitations": [
+        "No images obtained in this session: browser download timeouts and HTTP 403 in terminal",
+        "Image counts, pixel dimensions, duplicate overlap and clinical label protocol not verified",
+        "Web-sourced capture is not demonstrated smartphone validation",
+        "Publisher licensing does not independently verify provenance of all web-sourced photographs"
+      ]
+    },
+    {
+      "source_id": "soleimani_healthy_2026",
+      "source_url": "https://www.mdpi.com/2075-4418/16/13/2076",
+      "permission_status": "unverified",
+      "access_status": "author_inquiry_needed",
+      "reported_healthy_images": 1240,
+      "decision": "request_candidate",
+      "limitations": [
+        "Article reports clinically normal smartphone photographs; no public archive or dataset reuse terms verified"
+      ]
+    },
+    {
+      "source_id": "eye_home_clinic_2025",
+      "source_url": "https://www.mdpi.com/2227-9709/12/1/2",
+      "permission_status": "unverified",
+      "access_status": "restricted_author_request",
+      "decision": "request_candidate",
+      "limitations": [
+        "Data explicitly not public due to privacy and ethical restrictions"
+      ]
+    },
+    {
+      "source_id": "ufpr_periocular",
+      "source_url": "https://web.inf.ufpr.br/vri/databases/ufpr-periocular/",
+      "permission_status": "agreement_required",
+      "access_status": "institutional_signature_required",
+      "decision": "quality_research_candidate_only",
+      "limitations": [
+        "No disease/healthy verification",
+        "Academic non-commercial agreement; student signatures not accepted"
+      ]
+    },
+    {
+      "source_id": "zhejiang_eyelid_2026",
+      "source_url": "https://www.nature.com/articles/s41597-026-08179-y",
+      "dataset_url": "https://www.synapse.org/Synapse:syn74332552",
+      "permission_status": "agreement_required",
+      "access_status": "certified_account_and_DUA_required",
+      "decision": "adjacent_task_request_candidate",
+      "limitations": [
+        "Canon/Sony camera acquisition, not ordinary smartphone capture",
+        "Normal eyelid label does not certify absence of all ocular disease",
+        "Only quality-approved images retained by authors"
+      ]
+    },
+    {
+      "source_id": "mendeley_s9bfhswzjb_v1",
+      "source_url": "https://data.mendeley.com/datasets/s9bfhswzjb/1",
+      "permission_status": "not_assessed_for_intake",
+      "access_status": "not_downloaded",
+      "decision": "reject_healthy_class_modality_mismatch",
+      "limitations": [
+        "Healthy class is fundus photography; anterior portion is Pterygium"
+      ]
+    }
+  ],
+  "public_research_registry": "configs/public_data.json",
+  "public_research_status": "acquired_prepared_and_verified",
+  "clinical_sources_outside_current_scope": true
+}
