@@ -6,7 +6,7 @@ Quality metrics are descriptive and never establish clinical usability or health
 from __future__ import annotations
 
 import argparse
-from collections import Counter
+from collections import Counter, defaultdict
 import csv
 import hashlib
 import json
@@ -51,7 +51,7 @@ def scan(root, source):
         row = dict(source_id=source, relative_path=path.relative_to(root).as_posix(),
                    sha256=sha256(path), size_bytes=path.stat().st_size,
                    decode_status='error', decode_error='', width='', height='',
-                   dhash='', mirror_dhash='', mean_luminance='', contrast_std='',
+                   pixel_sha256='', dhash='', mirror_dhash='', mean_luminance='', contrast_std='',
                    candidate_label=path.parent.name, split='', **{k: '' for k in REVIEW_FIELDS})
         try:
             with warnings.catch_warnings():
@@ -60,10 +60,17 @@ def scan(root, source):
                     image.verify()
                 with Image.open(path) as image:
                     image.load()
-                    image = ImageOps.exif_transpose(image).convert('RGB')
+                    image = ImageOps.exif_transpose(image)
+                    if image.mode in {'RGBA', 'LA'} or 'transparency' in image.info:
+                        rgba = image.convert('RGBA')
+                        background = Image.new('RGBA', rgba.size, 'white')
+                        image = Image.alpha_composite(background, rgba).convert('RGB')
+                    else:
+                        image = image.convert('RGB')
                     gray = image.convert('L').resize((128, 128))
                     stats = ImageStat.Stat(gray)
                     row.update(decode_status='ok', width=image.width, height=image.height,
+                               pixel_sha256=hashlib.sha256(str(image.size).encode() + image.tobytes()).hexdigest(),
                                dhash=f'{dhash(image):016x}',
                                mirror_dhash=f'{dhash(ImageOps.mirror(image)):016x}',
                                mean_luminance=round(stats.mean[0], 3),
@@ -109,21 +116,88 @@ def blockers(row, source):
 
 def write_csv(path, rows, fields):
     with path.open('w', newline='', encoding='utf-8') as f:
-        writer = csv.DictWriter(f, fieldnames=fields, extrasaction='ignore')
+        writer = csv.DictWriter(f, fieldnames=fields, extrasaction='ignore', lineterminator='\n')
         writer.writeheader()
         writer.writerows(rows)
 
 
+def find_duplicate_pairs(rows, refs, threshold=3):
+    """Return one strongest match per image pair using an exact four-band index.
+
+    For Hamming distance <=3 at least one of four 16-bit bands is identical.
+    Actual distances are checked after lookup. This is a candidate index, not
+    an approximate nearest-neighbor search. Near matches still require review.
+    """
+    if not isinstance(threshold, int) or not 0 <= threshold <= 3:
+        raise ValueError('Near-duplicate threshold must be an integer from 0 to 3')
+    pool, exact, pixels, bands = [], defaultdict(list), defaultdict(list), defaultdict(set)
+    def add(row, is_reference):
+        index = len(pool)
+        pool.append((row, is_reference))
+        exact[row['sha256']].append(index)
+        if row.get('pixel_sha256'):
+            pixels[row['pixel_sha256']].append(index)
+        if row['decode_status'] == 'ok':
+            for name in ['dhash', 'mirror_dhash']:
+                h = int(row[name], 16)
+                for band in range(4):
+                    bands[(band, (h >> (band * 16)) & 65535)].add(index)
+    for row in refs:
+        add(row, True)
+    pairs = []
+    for left in rows:
+        candidates = set(exact[left['sha256']])
+        candidates.update(pixels.get(left.get('pixel_sha256'), []))
+        if left['decode_status'] == 'ok':
+            for name in ['dhash', 'mirror_dhash']:
+                h = int(left[name], 16)
+                for band in range(4):
+                    candidates.update(bands.get((band, (h >> (band * 16)) & 65535), ()))
+        for index in sorted(candidates):
+            right, is_reference = pool[index]
+            kind, distance = '', ''
+            if left['sha256'] == right['sha256']:
+                kind = 'exact'
+            elif left.get('pixel_sha256') and left['pixel_sha256'] == right.get('pixel_sha256'):
+                kind = 'pixel_exact'
+            elif left['decode_status'] == right['decode_status'] == 'ok':
+                distance = min((int(left[a], 16) ^ int(right[b], 16)).bit_count()
+                               for a in ['dhash', 'mirror_dhash']
+                               for b in ['dhash', 'mirror_dhash'])
+                if distance <= threshold:
+                    kind = 'near_candidate'
+            if kind:
+                pairs.append(dict(left_path=left['relative_path'], right_source=right['source_id'],
+                                  right_path=right['relative_path'], kind=kind, distance=distance,
+                                  scope='reference' if is_reference else 'within_incoming'))
+        add(left, False)
+    return pairs
+
+
+def validate_roots(root, output, references):
+    """Reject overlap and links before scanning or writing any data."""
+    paths = [Path(root), Path(output), *map(Path, references)]
+    if any(p.is_symlink() for p in paths):
+        raise ValueError('Symlinked input/output/reference roots are not allowed')
+    root, output, *refs = [p.resolve() for p in paths]
+    inputs = [root, *refs]
+    for i, left in enumerate(inputs):
+        if not left.is_dir():
+            raise ValueError(f'Image directory does not exist: {left}')
+        if any(p.is_symlink() for p in left.rglob('*')):
+            raise ValueError('Input or reference directory contains symlinks')
+        if output == left or left in output.parents or output in left.parents:
+            raise ValueError('Output must be disjoint from incoming and reference directories')
+        for right in inputs[i+1:]:
+            if left == right or left in right.parents or right in left.parents:
+                raise ValueError('Incoming/reference directories overlap; this would cause self-matches')
+    return root, output, refs
+
+
 def audit(root, output, source, reviews=None, references=(), threshold=3):
-    root, output = root.resolve(), output.resolve()
-    if not root.is_dir():
-        raise ValueError(f'Incoming directory does not exist: {root}')
-    if output == root or root in output.parents:
-        raise ValueError('Output must be outside the incoming directory')
+    root, output, references = validate_roots(root, output, references)
     if output.exists():
         raise ValueError(f'Use a new output directory to preserve previous review: {output}')
-    if any(p.is_symlink() for p in root.rglob('*')):
-        raise ValueError('Incoming directory contains symlinks')
     rows = scan(root, source['source_id'])
     if not rows:
         raise ValueError('No supported image files found; an empty audit is not a pass')
@@ -135,32 +209,21 @@ def audit(root, output, source, reviews=None, references=(), threshold=3):
         review = review_map.get((row['relative_path'], row['sha256']), {})
         row.update({k: review.get(k, '') for k in REVIEW_FIELDS})
         row['blockers'] = ';'.join(blockers(row, source))
-    refs = []
+    refs, reference_inventory = [], []
     for index, ref in enumerate(references):
-        ref = ref.resolve()
-        if not ref.is_dir():
-            raise ValueError(f'Reference directory does not exist: {ref}')
-        refs.extend(scan(ref, f'reference_{index}'))
-    pairs = []
-    duplicate_paths = set()
-    # Quadratic comparison is intentional for small intake batches; no image is deleted.
-    for i, left in enumerate(rows):
-        for right in rows[i + 1:] + refs:
-            kind, distance = '', ''
-            if left['sha256'] == right['sha256']:
-                kind = 'exact'
-            elif left['decode_status'] == right['decode_status'] == 'ok':
-                distance = min((int(left[a], 16) ^ int(right[b], 16)).bit_count()
-                               for a in ['dhash', 'mirror_dhash']
-                               for b in ['dhash', 'mirror_dhash'])
-                if distance <= threshold:
-                    kind = 'near_candidate'
-            if kind:
-                duplicate_paths.add(left['relative_path'])
-                if right['source_id'] == source['source_id']:
-                    duplicate_paths.add(right['relative_path'])
-                pairs.append(dict(left_path=left['relative_path'], right_source=right['source_id'],
-                                  right_path=right['relative_path'], kind=kind, distance=distance))
+        scanned = scan(ref, f'reference_{index}')
+        if not scanned:
+            raise ValueError('Reference directory contains no supported images')
+        refs.extend(scanned)
+        reference_inventory.append(dict(source_id=f'reference_{index}', directory_name=ref.name,
+                                        images=len(scanned)))
+    pairs = find_duplicate_pairs(rows, refs, threshold)
+    duplicate_paths = {p['left_path'] for p in pairs}
+    duplicate_paths.update(p['right_path'] for p in pairs if p['scope'] == 'within_incoming')
+    reference_pairs = [p for p in pairs if p['scope'] == 'reference']
+    exact_reference_paths = {p['left_path'] for p in reference_pairs if p['kind'] == 'exact'}
+    pixel_reference_paths = {p['left_path'] for p in reference_pairs if p['kind'] == 'pixel_exact'}
+    near_reference_paths = {p['left_path'] for p in reference_pairs if p['kind'] == 'near_candidate'}
     for row in rows:
         if row['relative_path'] in duplicate_paths:
             row['blockers'] = ';'.join(filter(None, [row['blockers'], 'duplicate_review_required']))
@@ -179,6 +242,14 @@ def audit(root, output, source, reviews=None, references=(), threshold=3):
                    readable=sum(r['decode_status'] == 'ok' for r in rows),
                    corrupt=sum(r['decode_status'] != 'ok' for r in rows),
                    reference_images=len(refs), reference_comparison_complete=bool(references),
+                   reference_inventory=reference_inventory,
+                   technical_audit_complete=True, clinical_reliability_established=False,
+                   reference_overlap=dict(exact_incoming_images=len(exact_reference_paths),
+                       pixel_exact_incoming_images=len(pixel_reference_paths),
+                       near_candidate_incoming_images=len(near_reference_paths),
+                       any_match_incoming_images=len(exact_reference_paths | pixel_reference_paths | near_reference_paths),
+                       pairs_by_kind=dict(Counter(p['kind'] for p in reference_pairs))),
+                   within_incoming_pairs_by_kind=dict(Counter(p['kind'] for p in pairs if p['scope']=='within_incoming')),
                    near_duplicate_algorithm='64-bit grayscale dHash, horizontal-flip invariant',
                    near_duplicate_hamming_threshold=threshold,
                    duplicate_pairs=len(pairs), candidate_label_counts=dict(Counter(r['candidate_label'] for r in rows)),
@@ -193,7 +264,7 @@ def audit(root, output, source, reviews=None, references=(), threshold=3):
     write_csv(output / 'manifest.csv', rows, list(rows[0]))
     write_csv(output / 'review.csv', rows, ['relative_path', 'sha256'] + REVIEW_FIELDS)
     write_csv(output / 'duplicate_pairs.csv', pairs,
-              ['left_path', 'right_source', 'right_path', 'kind', 'distance'])
+              ['left_path', 'right_source', 'right_path', 'kind', 'distance', 'scope'])
     (output / 'summary.json').write_text(json.dumps(summary, indent=2) + '\n')
     return summary
 
@@ -209,7 +280,9 @@ def main():
     args = parser.parse_args()
     try:
         sources = json.loads(args.registry.read_text())['sources']
-        source = next((s for s in sources if s['source_id'] == args.source_id), None)
+        source = next((s for s in sources if s.get('source_id', s.get('id')) == args.source_id), None)
+        if source is not None:
+            source = dict(source, source_id=args.source_id)
         if source is None:
             raise ValueError('Unknown source ID; register provenance before intake')
         print(json.dumps(audit(args.incoming, args.output, source, args.reviews, args.reference), indent=2))

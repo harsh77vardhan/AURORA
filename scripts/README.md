@@ -11,3 +11,5 @@ This directory contains standalone utility scripts for project automation, data 
 - `audit_incoming_data.py`: Audits separate incoming images and optional existing reference datasets; writes manifests, duplicate candidates and a clinical/quality review sheet. See `docs/data_intake.md`. Does not assign clinical labels or training splits.
 
 - `run_public_data_pipeline.py`: End-to-end pinned public acquisition, source-aware representation, global deduplication, research splits, RGB preparation, EDA and CPU batch verification. See `docs/public_data_pipeline.md`.
+
+- `verify_overlap_audits.py`: Verifies exact/pixel overlap against the existing public inventory and sampled perceptual matches against brute force; publishes aggregate audit evidence. See `reports/overlap_audit/v1/README.md`.

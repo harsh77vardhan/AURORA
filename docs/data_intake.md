@@ -28,7 +28,7 @@ python scripts/audit_incoming_data.py \
   --reference data/processed/clean
 ```
 
-Omit `--reference` only if no existing data is available; the summary explicitly marks the comparison incomplete. Add further reference roots by repeating `--reference`. For the current small datasets, comparison is quadratic; use small intake batches for larger collections.
+Omit `--reference` only if no existing data is available; the summary explicitly marks the comparison incomplete. Add further reference roots by repeating `--reference`. The audit uses a four-band index for Hamming distance 0–3, followed by exact distance checks. Reference overlap is reported separately from within-incoming matches.
 
 The tool leaves original images intact and produces:
 
@@ -73,3 +73,7 @@ python -m unittest discover -s tests -p test_intake_audit.py -v
 ```
 
 These fixtures validate software behavior. They provide no evidence of clinical accuracy. Existing preprocessing tests require prepared original data and PyTorch and are separate from this standalone intake check.
+
+## Completed public overlap audit
+
+See [the measured reliability and overlap report](../reports/overlap_audit/v1/README.md). The CLI accepts both `configs/data_sources.json` (`source_id`) and `configs/public_data.json` (`id`). Full local audit evidence stays under the ignored `reports/intake/` path; committed summaries include evidence hashes.

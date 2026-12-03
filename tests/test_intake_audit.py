@@ -3,6 +3,7 @@ import csv
 import importlib.util
 from pathlib import Path
 import shutil
+import random
 import tempfile
 import unittest
 
@@ -102,6 +103,68 @@ class IntakeTests(unittest.TestCase):
         reasons = intake.blockers(row, {'permission_status': 'unverified'})
         self.assertIn('permission_pending', reasons)
         self.assertIn('participant_group_missing', reasons)
+
+
+    def test_pixel_identical_different_encodings(self):
+        image = self.image()
+        reference = self.base / 'reference'
+        reference.mkdir()
+        with Image.open(image) as im:
+            im.save(reference / 'same.bmp')
+        result = self.run_audit(references=[reference])
+        self.assertEqual(result['reference_overlap']['exact_incoming_images'], 0)
+        self.assertEqual(result['reference_overlap']['pixel_exact_incoming_images'], 1)
+
+    def test_transparent_background_matches_pipeline(self):
+        image = Image.new('RGBA', (20, 10), (255, 0, 0, 0))
+        image.save(self.root / 'transparent.png')
+        reference = self.base / 'reference'
+        reference.mkdir()
+        Image.new('RGB', (20, 10), 'white').save(reference / 'white.bmp')
+        result = self.run_audit(references=[reference])
+        self.assertEqual(result['reference_overlap']['pixel_exact_incoming_images'], 1)
+
+    def test_overlapping_roots_and_reference_output_rejected(self):
+        self.image()
+        with self.assertRaisesRegex(ValueError, 'overlap'):
+            self.run_audit(references=[self.root])
+        reference = self.base / 'reference'
+        reference.mkdir()
+        with self.assertRaisesRegex(ValueError, 'disjoint'):
+            intake.audit(self.root, reference / 'report', self.source, references=[reference])
+
+    def test_empty_and_symlinked_reference_rejected(self):
+        self.image()
+        reference = self.base / 'reference'
+        reference.mkdir()
+        with self.assertRaisesRegex(ValueError, 'no supported images'):
+            self.run_audit(references=[reference])
+        (reference / 'link.png').symlink_to(self.root / 'eye.png')
+        with self.assertRaisesRegex(ValueError, 'symlinks'):
+            self.run_audit(references=[reference])
+
+    def test_index_agrees_with_brute_force_and_counts_unique_images(self):
+        rng = random.Random(42)
+        hashes = [rng.getrandbits(64) for _ in range(60)]
+        hashes += [h ^ (1 << 3) ^ (1 << 21) ^ (1 << 45) for h in hashes[:15]]
+        records = [dict(source_id='reference_0' if i < 60 else 'fixture',
+                        relative_path=str(i), sha256=str(i), pixel_sha256=str(i),
+                        decode_status='ok', dhash=f'{h:016x}', mirror_dhash=f'{h:016x}')
+                   for i, h in enumerate(hashes)]
+        pairs = intake.find_duplicate_pairs(records[60:], records[:60])
+        actual = {(int(p['left_path']), int(p['right_path'])) for p in pairs if p['scope']=='reference'}
+        expected = {(i, j) for i in range(60, 75) for j in range(60)
+                    if (hashes[i] ^ hashes[j]).bit_count() <= 3}
+        self.assertEqual(actual, expected)
+        with self.assertRaises(ValueError):
+            intake.find_duplicate_pairs(records[60:], records[:60], threshold=4)
+
+    def test_no_overlap_does_not_establish_clinical_reliability(self):
+        self.image()
+        result = self.run_audit()
+        self.assertTrue(result['technical_audit_complete'])
+        self.assertFalse(result['clinical_reliability_established'])
+        self.assertFalse(result['reference_comparison_complete'])
 
     def test_symlinks_rejected(self):
         path = self.image()

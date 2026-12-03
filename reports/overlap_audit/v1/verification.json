@@ -1,0 +1,52 @@
+{
+  "results": [
+    {
+      "incoming_source": "mobile",
+      "reference_sources": [
+        "primary"
+      ],
+      "independent_inventory_match": true,
+      "exact_and_pixel_sets_match": true,
+      "all_incoming_records_checked": 4018,
+      "sampled_incoming_records": 128,
+      "brute_force_reference_comparisons": 294144,
+      "brute_force_sample_matches": true,
+      "scope": "All records for exact/pixel overlap; seeded sample for near-duplicate candidate indexing",
+      "clinical_reliability_established": false
+    },
+    {
+      "incoming_source": "conjunctivitis",
+      "reference_sources": [
+        "primary",
+        "mobile"
+      ],
+      "independent_inventory_match": true,
+      "exact_and_pixel_sets_match": true,
+      "all_incoming_records_checked": 1357,
+      "sampled_incoming_records": 128,
+      "brute_force_reference_comparisons": 808448,
+      "brute_force_sample_matches": true,
+      "scope": "All records for exact/pixel overlap; seeded sample for near-duplicate candidate indexing",
+      "clinical_reliability_established": false
+    }
+  ],
+  "provenance": {
+    "public_manifest_sha256": "09d951842658b3a418a2b47e95af12c06e5ef6bc737b95d16d4a17a4085e4987",
+    "audit_tool_sha256": "8db32b3c735ac899a6c4768b9df5933c185e683e87708d95df7c6fe614c5dd6f",
+    "verifier_sha256": "da0b9a60f90b03259e0261edc0f2fa39cd5a371f1a8aea703f4412bb45c87ab9",
+    "audits": {
+      "mobile": {
+        "duplicate_pairs.csv": "22bdd61ce176d314e429f2922a3967c0fbc6cfdbef0de2e01536b19d250235e1",
+        "manifest.csv": "7fc615e8726d4b13c441e7a88d8b0291deaf3291d4476b8a8f0e12caa38861a9",
+        "review.csv": "1aefba9a858a34bebe5f5ffd37aad15ba2eda1e168a232e9e04d13a76b524f14",
+        "summary.json": "9bae045809ae4cded90df22816b804000bb7db37641bf96e4e54bb9ad9d50b55"
+      },
+      "conjunctivitis": {
+        "duplicate_pairs.csv": "e2fb751fce268345014d6d737b2f2204ae0cb0ea695806a86b3bca4183c53c14",
+        "manifest.csv": "79074832052d5490e69dae8939d1a3d54411ac684a3697a7c1b95766c95b3ef5",
+        "review.csv": "c6334c1d24923c19fa83adf225aa5be31e93b600bb76696c86fe177cbbb5c24d",
+        "summary.json": "0fcdb5cc566fb2b13479a2c12c66a5b3931710c66a911a90b5a4db0473b928d7"
+      }
+    }
+  }
+}
