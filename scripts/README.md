@@ -7,3 +7,5 @@ This directory contains standalone utility scripts for project automation, data 
 - `run_eda.py`: Runs reproducible Exploratory Data Analysis (EDA) on the primary dataset (and baseline reference checks) and writes outputs to `reports/eda/`.
 - `prepare_dataset.py`: Performs data cleaning (exact/near duplicate handling, `RGBA -> RGB`, EXIF normalization, isolating `aug_*` files) and generates leakage-free 70/15/15 splits in `data/train/`, `data/val/`, and `data/test/`.
 - `verify_preprocessing.py`: Verifies CPU DataLoader batch generation, image readability, tensor shapes, and split isolation without model training.
+
+- `audit_incoming_data.py`: Audits separate incoming images and optional existing reference datasets; writes manifests, duplicate candidates and a clinical/quality review sheet. See `docs/data_intake.md`. Does not assign clinical labels or training splits.

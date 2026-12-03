@@ -100,3 +100,7 @@ Thumbs.db
 
 # Frontend / Node
 node_modules/
+
+# Incoming clinical data and private review records
+data/incoming/
+reports/intake/

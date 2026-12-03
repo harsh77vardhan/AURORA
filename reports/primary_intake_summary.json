@@ -1,0 +1,80 @@
+{
+  "source_id": "aurora_primary_kaggle",
+  "images_scanned": 2298,
+  "candidate_label_dimensions": {
+    "Cataract": {
+      "readable": 544,
+      "min_width": 64,
+      "max_width": 2657,
+      "min_height": 57,
+      "max_height": 2513,
+      "mean_width": 288.04,
+      "mean_height": 230.16
+    },
+    "Conjunctivitis": {
+      "readable": 357,
+      "min_width": 117,
+      "max_width": 741,
+      "min_height": 120,
+      "max_height": 557,
+      "mean_width": 351.6,
+      "mean_height": 251.58
+    },
+    "Eyelid": {
+      "readable": 525,
+      "min_width": 61,
+      "max_width": 351,
+      "min_height": 53,
+      "max_height": 238,
+      "mean_width": 201.62,
+      "mean_height": 150.54
+    },
+    "Normal": {
+      "readable": 649,
+      "min_width": 41,
+      "max_width": 89,
+      "min_height": 41,
+      "max_height": 89,
+      "mean_width": 56.16,
+      "mean_height": 56.16
+    },
+    "Uveitis": {
+      "readable": 223,
+      "min_width": 69,
+      "max_width": 612,
+      "min_height": 44,
+      "max_height": 612,
+      "mean_width": 339.42,
+      "mean_height": 251.84
+    }
+  },
+  "readable": 2298,
+  "corrupt": 0,
+  "reference_images": 0,
+  "reference_comparison_complete": false,
+  "duplicate_pairs": 282,
+  "candidate_label_counts": {
+    "Cataract": 544,
+    "Conjunctivitis": 357,
+    "Eyelid": 525,
+    "Normal": 649,
+    "Uveitis": 223
+  },
+  "quality_counts": {
+    "pending": 2298
+  },
+  "review_complete_images": 0,
+  "training_ready": false,
+  "status": "review_required",
+  "limitations": [
+    "Clinical fields are supplied by the reviewer, not certified by this tool.",
+    "dHash matches are candidates; absence does not establish patient independence.",
+    "No splits are assigned. Cohort design and source-confounding review remain required."
+  ],
+  "near_duplicate_algorithm": "64-bit grayscale dHash, horizontal-flip invariant",
+  "near_duplicate_hamming_threshold": 3,
+  "archive_sha256": "bb1f37c821d144c3be6841b005e16ce811ce0ea86fd736663afb99da406cafa3",
+  "archive_bytes": 42180520,
+  "archive_download_url": "https://www.kaggle.com/api/v1/datasets/download/orvile/eye-diseases-classification",
+  "audited_on": "2026-12-04"
+}

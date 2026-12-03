@@ -62,3 +62,11 @@ Could you confirm permitted training/evaluation use, any publication or redistri
 - An untouched phone evaluation cohort reserved.
 
 This document defines the next acquisition step; it does not certify any source images or model performance.
+
+## Follow-up evidence from the implementation phase
+
+The earlier statement that no checked candidate has a public reusable download has been superseded by a newly identified candidate: [External Eye Photographs for Screening Referable Blepharitis](https://data.mendeley.com/datasets/bp37vw4z8d/1), TaeKeun Yoo, 2025, DOI 10.17632/bp37vw4z8d.1. The publisher lists CC BY 4.0 and the live file list exposes normal.zip (15.9 MB) and blepharitis.zip (24.2 MB). Capture is web-sourced. Actual image quality, clinical label provenance, and overlap with AURORA remain unverified. The browser's archive and individual-file download attempts timed out; terminal file access returned HTTP 403. No new images from this candidate were received.
+
+A second source, [Shao et al., 2026](https://www.nature.com/articles/s41597-026-08179-y), provides clinically assessed eyelid images through Synapse under a signed DUA and certified account. Acquisition uses Canon/Sony cameras and standardized lighting; Normal eyelid is a structural eyelid definition, not a comprehensive healthy-eye diagnosis. It is an adjacent-task source rather than verified smartphone evaluation data.
+
+The original Kaggle archive was successfully downloaded and independently machine-audited. See reports/primary_intake_summary.json and docs/data_phase_status.md. The audit reconfirms the Normal-resolution confound. The pipeline's clinical and quality review fields remain pending; machine scanning does not certify disease labels.
