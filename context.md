@@ -60,3 +60,7 @@ Open [http://127.0.0.1:4173](http://127.0.0.1:4173). Use **Explore sample result
 1. Review and commit the research baseline separately. Preserve the current data splits and document the checkpoint and inference entry point.
 2. Measure model performance on consented smartphone captures, including high-resolution healthy eyes, the underrepresented Uveitis class, and non-eye images. Add automatic quality checks and confidence calibration before connecting an inference response to the UI.
 3. Define a validated backend request and response, including retake and unsupported-image outcomes. Validate both language variants with intended users. Verify camera capture and installation on real Android and iOS devices. Provider lookup and referrals need a real service and regional review before use.
+
+## Questionnaire audio and report handoff
+
+The updated frontend includes offline recordings for all six questions in both languages. Playback is opt-in, restricted to the questionnaire and controlled by `frontend/src/question-audio.js`. When changing a prompt or its choices, regenerate its English and Hindi MP3s and bump the service-worker cache version. Both personal and sample reports support explicit text download. Personal reports also support editing answers and returning to the report with photo status preserved. Downloaded reports live in the user's downloads folder independently of the session. See the frontend guide for audio provenance and behavior.

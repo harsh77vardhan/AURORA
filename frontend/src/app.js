@@ -2,13 +2,16 @@ import { copy, questions, scenarios } from "./content.js";
 import { captureFrame, openPhoto, SAMPLE_URL, startCamera, stopCamera, verifyImage } from "./photo.js";
 import { renderDialog, renderScreen } from "./views.js";
 
+import { createQuestionAudio } from "./question-audio.js";
+
+const audio = createQuestionAudio();
 const app = document.getElementById("app");
 const dialog = document.getElementById("info");
 const connection = document.getElementById("connection");
 const installButton = document.getElementById("install");
 const standalone = window.matchMedia("(display-mode: standalone)");
 const personalScreens = new Set(["questions", "capture", "review", "prepare", "result", "report", "referral"]);
-const newDraft = () => ({ screen: null, question: 0, answers: {}, photo: null, reviewed: false });
+const newDraft = () => ({ screen: null, question: 0, editing: null, answers: {}, photo: null, reviewed: false });
 const state = {
   locale: "en",
   screen: "home",
@@ -74,7 +77,12 @@ function releasePhoto() {
   state.draft.reviewed = false;
 }
 
+function readQuestion() {
+  audio.play(state.locale, questions[state.draft.question].id, words().audioError);
+}
+
 function show(screen) {
+  if (screen !== "questions") audio.disable();
   operation += 1;
   releaseCamera();
   state.notice = null;
@@ -82,6 +90,7 @@ function show(screen) {
   if (screen === "home" || screen === "samples") state.sample = null;
   if (!state.sample && personalScreens.has(screen)) state.draft.screen = screen;
   render({ focus: true });
+  if (screen === "questions") readQuestion();
 }
 
 function setNotice(key, error = false) {
@@ -221,7 +230,10 @@ async function chooseSample(id) {
 
 function previousQuestion() {
   if (state.draft.question === 0) {
-    show("home");
+    const target = state.draft.editing ? "report" : "home";
+    if (state.draft.editing) state.draft.answers = state.draft.editing;
+    state.draft.editing = null;
+    show(target);
     return;
   }
   state.draft.question -= 1;
@@ -239,7 +251,9 @@ function continueQuestion(form) {
 
   state.draft.answers[question.id] = question.multiple ? answers : answers[0];
   if (state.draft.question === questions.length - 1) {
-    show("capture");
+    const target = state.draft.editing ? "report" : "capture";
+    state.draft.editing = null;
+    show(target);
   } else {
     state.draft.question += 1;
     show("questions");
@@ -283,6 +297,7 @@ function clearCheck() {
 }
 
 function showDialog(key) {
+  audio.disable();
   dialog.innerHTML = renderDialog(key, words());
   dialog.showModal();
 }
@@ -315,12 +330,46 @@ async function install() {
   showDialog("install");
 }
 
+function saveReport() {
+  const report = document.querySelector(".report-body");
+  if (!report || state.screen !== "report") return;
+  const lines = [document.getElementById("screen-title").textContent, ""];
+  if (state.sample) lines.push(words().simulated, "");
+  for (const section of report.querySelectorAll(".report-section")) {
+    lines.push(section.querySelector("h2").textContent);
+    for (const row of section.querySelectorAll("dl > div")) {
+      lines.push(row.querySelector("dt").textContent + " — " + row.querySelector("dd").textContent);
+    }
+    for (const item of section.querySelectorAll(".label, p")) lines.push(item.textContent.trim());
+    lines.push("");
+  }
+  lines.push(words().footer);
+  const file = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(file);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `aurora-${state.sample ? "sample-" : ""}report-${state.locale}.txt`;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+
 const handlers = {
+  "save-report": saveReport,
+  "edit-answers": () => {
+    state.draft.editing = { ...state.draft.answers };
+    state.draft.question = 0;
+    show("questions");
+  },
+  "audio-toggle": () => audio.toggle(state.locale, questions[state.draft.question].id, words().audioError),
+  "audio-replay": readQuestion,
   home: () => show("home"),
   language: (id) => {
     if (!Object.hasOwn(copy, id) || id === state.locale) return;
     state.locale = id;
     render();
+    if (state.screen === "questions") readQuestion();
   },
   start: () => show(state.draft.screen ?? "questions"),
   samples: () => show("samples"),
@@ -389,7 +438,11 @@ window.addEventListener("appinstalled", () => {
 standalone.addEventListener("change", syncInstall);
 window.addEventListener("online", syncConnection);
 window.addEventListener("offline", syncConnection);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) audio.disable();
+});
 window.addEventListener("pagehide", () => {
+  audio.disable();
   operation += 1;
   releaseCamera();
 });

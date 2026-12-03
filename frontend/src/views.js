@@ -33,12 +33,11 @@ function sampleTag(t) {
 
 function photoFigure(t) {
   return `<figure class="welcome-visual">
-    <div class="visual-top">${icon("focus")}<span>${t.frameLabel}</span></div>
     <div class="welcome-photo">
       <img src="${SAMPLE_URL}" width="1440" height="720" alt="${t.sampleAlt}" fetchpriority="high">
       ${frame}
     </div>
-    <figcaption><span>${t.frameNote}</span><span class="visual-sample">${t.samplePhoto}</span></figcaption>
+    <figcaption><strong>${t.frameLabel}</strong><span class="visual-sample">${t.samplePhoto}</span></figcaption>
   </figure>`;
 }
 
@@ -117,7 +116,13 @@ function questionView(state, t, loc) {
   }).join("");
   return layout(t, 0, `
     <div class="question-progress">
-      <p class="eyebrow">${progress}</p>
+      <div class="question-tools"><p class="eyebrow">${progress}</p>
+        <div class="sound-controls">
+          <button type="button" class="sound-button" data-action="audio-toggle" aria-pressed="false">${icon("sound")}${t.audioGuide}</button>
+          <button type="button" class="text-button" data-action="audio-replay" hidden>${t.replay}</button>
+        </div>
+      </div>
+      <p id="audio-status" role="status" class="notice notice-error"></p>
       <progress max="${questions.length}" value="${state.draft.question + 1}" aria-label="${progress}"></progress>
     </div>
     ${heading(loc(question.title), question.multiple ? t.pickMany : t.pickOne)}
@@ -246,7 +251,7 @@ function reportView(state, t, loc) {
   return layout(t, 2, `
     ${heading(state.sample ? t.sampleReportTitle : t.reportTitle, t.reportIntro)}
     ${state.sample ? sampleTag(t) : ""}
-    <div class="report-section"><h2>${t.reportAnswers}</h2>
+    <div class="report-body"><div class="report-section"><h2>${t.reportAnswers}</h2>
       <dl class="detail-list">${questions.map((item) => {
         const selected = [].concat(answers[item.id] ?? []);
         const values = selected.map((id) => loc(item.choices[id])).join(", ");
@@ -255,6 +260,12 @@ function reportView(state, t, loc) {
     </div>
     <div class="report-section"><h2>${t.reportPhoto}</h2><p>${photoStatus(state, t)}</p></div>
     <div class="report-section"><h2>${t.reportGuidance}</h2>${bandTag(state, t, loc)}<p>${data.nextText}</p></div>
+    </div>
+    <div class="report-tools">
+      ${button(t.saveReport, "save-report", { symbol: "file" })}
+      ${state.sample ? "" : button(t.editAnswers, "edit-answers", { tone: "quiet" })}
+    </div>
+    <p class="fine-print">${t.exportNote}</p>
     ${actions(button(t.backToGuidance, "result", { symbol: "back" }), button(t.referral, "referral", { tone: "primary", after: "forward" }))}
   `);
 }

@@ -40,3 +40,9 @@ python3 -m json.tool frontend/manifest.webmanifest
 Increase the cache version in `sw.js` when a precached file changes. An open tab can keep an older worker running. Close the old app tabs and reopen the preview to let the new worker take over. Photos, answers, and reports stay in memory and are outside the precache.
 
 The general urgent eye care copy is based on [NHS vision loss](https://www.nhs.uk/conditions/vision-loss/) and [NHS eye injuries](https://www.nhs.uk/conditions/Eye-injuries/) guidance. See the [repository handoff](../context.md) for research and integration context.
+
+## Questionnaire narration and report tools
+
+Select **Read questions aloud** during any question. It reads the prompt, selection instructions, and all choices in the active language. **Replay** repeats the question. Press the toggle again to stop. Audio follows Back, Continue, and language changes while enabled. Leaving the questions or hiding the tab stops narration. The twelve bundled MP3s in `assets/audio/{en,hi}/` were synthesized from the fixed strings in `src/content.js` using eSpeak NG and encoded at 40 kbps. Update the matching recordings whenever those strings change. No speech service, microphone access, or runtime synthesis dependency is involved.
+
+A personal report offers **Edit answers** to revise the questionnaire while keeping the reviewed photo status. **Save text report** downloads a local UTF-8 file in the current language. It includes symptom answers and photo status, omits the image, and identifies fictional cases. Clearing the tab does not delete a file the user has explicitly downloaded.
