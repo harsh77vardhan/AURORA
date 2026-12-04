@@ -1,0 +1,67 @@
+# AGENTS.md — Contributor & AI Agent Guide for AURORA
+
+**Active Branch:** `stabilize/phase-4.1-repo-handover` (branched from local `main` at `b976e3d`)  
+**Status:** Research prototype in stabilization — **NOT clinically validated, NOT a diagnostic medical device.**
+
+Read this file before modifying code, running experiments, or making claims about AURORA's capabilities.
+
+---
+
+## 1. Canonical Documentation Map
+
+| Document | Purpose |
+| :--- | :--- |
+| [docs/PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md) | Mission, target screening journey, dataset provenance, constraints |
+| [docs/CURRENT_STATUS.md](docs/CURRENT_STATUS.md) | Evidence-tagged status of git branches, ML baseline, frontend, backend, and known bugs |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | Phased plan from Phase 4.1 stabilization to Phase 5–7 hardening |
+| [docs/ENGINEERING_HANDOVER.md](docs/ENGINEERING_HANDOVER.md) | Environment setup, CLI commands, git merge guide, and bug backlog |
+| [docs/DECISION_LOG.md](docs/DECISION_LOG.md) | Architecture/research decisions and documented corrections |
+| [context.md](context.md) | Concise repository handoff summary (frontend + research overview) |
+
+---
+
+## 2. Non-Negotiable Safety & Scientific Guardrails
+
+1. **Non-Diagnostic Positioning:** `[VERIFIED]` AURORA (Automated Unified Retinal & Ocular Recognition Assistant) is an anterior eye screening and referral-support research project. Never present AURORA as clinically validated, diagnostic, or a replacement for an ophthalmologist.
+2. **Never Overclaim Baseline Metrics:** `[VERIFIED]` The Phase 4 MobileNetV3-Large internal test accuracy (`85.51%`, `n=283`) is a pipeline verification metric on cleaned web-sourced images—**NOT** diagnostic accuracy or clinical reliability.
+3. **Risk Assessment Must Not Rely Solely on Classifier Probabilities:** `[REPORTED]` Target triage (`GREEN` Low Risk, `YELLOW` Moderate Risk, `RED` High Risk, `UNABLE TO ASSESS`) must combine symptom answers, deterministic red-flag escalation, image eligibility/quality gates, uncertainty/abstention, and calibrated model outputs.
+4. **Prevent Data & Split Contamination:** `[VERIFIED]`
+   - Keep `datasets.baseline` (ODIR-5K retinal fundus images in `data/raw/odir-5k/`) strictly excluded from the anterior-segment pipeline.
+   - Never place `aug_*` files or near-duplicates across `train`, `val`, and `test`.
+   - Do not ignore the `Normal`-class resolution shortcut (`100%` of `Normal` images on this branch are `41–89 px` square thumbnails).
+5. **Privacy & Repository Hygiene:** `[VERIFIED]` Public-data-only policy for committed research artifacts. **Never** commit personal eye photos, raw datasets (`data/`), model checkpoints (`models/`), `.env` files, or Kaggle API credentials (`~/.kaggle/kaggle.json`).
+
+---
+
+## 3. Git Branch Topology (Important!)
+
+`[VERIFIED]` Before merging, pulling, or creating branches, understand the current divergence:
+
+- **`stabilize/phase-4.1-repo-handover` (current branch):** Created from local `main` (`b976e3d`) to safely preserve local frontend PWA work (`75fcd2c..b976e3d`) and Phase 4 ML baseline work (`src/aurora/models/`, `configs/training_config.yaml`, `scripts/{train_baseline,evaluate_model,predict}.py`, `tests/test_models.py`, `experiments/`, `reports/model/`) without discarding or force-merging anything.
+- **`origin/main` (`992ab9b`, PR #1 `docs/healthy-eye-data-audit`):** Local `main` (`b976e3d`) is **4 commits ahead and 5 commits behind** `origin/main`. `origin/main` contains `src/aurora/public_data/`, `configs/{public_data,data_sources}.json`, `configs/public_preprocessing_config.yaml`, `scripts/{audit_incoming_data,run_public_data_pipeline,verify_overlap_audits}.py`, `docs/{healthy_eye_data_audit,data_intake,data_phase_status,public_data_card,public_data_pipeline}.md`, and `reports/public_data/v1/` (`2,951` canonical images across 3 public datasets including `1,020` `Normal` images).
+- **Rule:** Reconciling `stabilize/phase-4.1-repo-handover` with `origin/main` (`992ab9b`) is an explicit upcoming integration step—do not force-push or drop either branch's work. See [docs/ENGINEERING_HANDOVER.md](docs/ENGINEERING_HANDOVER.md).
+
+---
+
+## 4. Environment, Hardware & Tooling Rules
+
+- **Owner Machine:** `[VERIFIED]` ASUS VivoBook, AMD Ryzen 5, 16 GB RAM, **no dedicated GPU**, Linux CachyOS, **Fish shell**.
+  - Activate venv in Fish: `source .venv/bin/activate.fish` (Bash: `source .venv/bin/activate`).
+- **Editable Install Required:** `[VERIFIED]` Run `pip install -e .` inside `.venv` so `scripts/*.py` can import `aurora` without `PYTHONPATH=src`.
+- **Compute Policy:** `[USER CONSTRAINT]` Avoid prolonged local CPU training. Use Google Colab or Kaggle GPU for multi-epoch or backbone-unfrozen training.
+- **Frontend Stack:** `[VERIFIED]` `frontend/` is a pure static HTML/CSS/ES-module PWA with zero npm/build dependencies and **zero backend/ML connection**. `backend/` is an empty placeholder (`backend/README.md` only).
+- **Test & Lint Reality:** `[VERIFIED]`
+  - `pytest` and `ruff` are listed in `requirements-dev.txt` but are **not** installed in `.venv` by default.
+  - `python -m unittest tests/test_models.py` runs without datasets; `tests/test_preprocessing.py:51` requires local `data/train|val|test` and fails on a fresh clone.
+
+---
+
+## 5. Known Code & Documentation Landmines
+
+`[VERIFIED]` Keep these verified bugs in mind when touching related files (details in [docs/CURRENT_STATUS.md](docs/CURRENT_STATUS.md) and [docs/ENGINEERING_HANDOVER.md](docs/ENGINEERING_HANDOVER.md)):
+
+1. **Unsafe `torch.load`:** `src/aurora/models/inference.py:25` and `src/aurora/models/trainer.py:345` call `torch.load(...)` without `weights_only=True`.
+2. **Resume & Config Bugs in Trainer:** `train_baseline()` hardcodes `best_epoch = 1` on checkpoint resume (`src/aurora/models/trainer.py:341`) and does not assert `cfg.model.num_classes == len(class_to_idx)`.
+3. **Asymmetric Hash Check:** `cluster_near_duplicates` in `scripts/prepare_dataset.py:167-171` compares `dhashes[i]` against `dhashes[j]` and `mhashes[j]`, omitting `mhashes[i]` symmetry.
+4. **Report Parameter Clarification:** `docs/model_baseline_report.md` refers to a "frozen backbone" with `1,236,485` trainable parameters (`29.38%`), which needs clarification: `features` is frozen, while `classifier[0]` (`Linear(960, 1280)`, `1,230,080` params) and `classifier[1]` (`Hardswish()`) remained **trainable** alongside `classifier[2]` and `classifier[3]` (`Linear(1280, 5)`, `6,405` params).
+5. **Frontend Demo Safety Gaps:** Personal eye checks in `frontend/` always return `"No screening result"` and `"Local eye clinic"`, do **not** escalate red-flag symptoms (sudden vision loss, severe pain, eye injury), do **not** support `"UNABLE TO ASSESS"`, and link urgent-care guidance to UK NHS (`nhs.uk`).

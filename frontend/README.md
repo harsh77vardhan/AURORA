@@ -1,6 +1,8 @@
 # AURORA guided eye check
 
-A bilingual, installable research preview of AURORA’s smartphone anterior eye screening journey. The frontend uses HTML, CSS, and native JavaScript modules. It has one static entry point and no dependency install or build step.
+A bilingual, installable **standalone research preview** of AURORA’s smartphone anterior eye screening journey. The frontend uses HTML, CSS, and native JavaScript modules. It has one static entry point, no dependency install or build step, **zero ML model integration**, and **zero backend connection** (`backend/` is an empty placeholder).
+
+> **Important Preview Limitations:** Personal checks verify only `<= 10 MB`, JPEG/PNG/WebP file signatures, browser `image.decode()`, and a manual user checkbox—there is no automated image quality or eye-presence gate. Personal sessions always display `"No screening result"` and `"Local eye clinic"`, **do NOT escalate red-flag symptoms** (such as sudden vision loss, strong pain, or eye injury), and do **not** support `"UNABLE TO ASSESS"`. Only the 3 fictional `scenarios` (`green`, `yellow`, `red`) show risk bands, referral clinics/booking are placeholders, and the general urgent eye care link points to UK NHS (`nhs.uk`).
 
 ## Start the preview
 
@@ -30,6 +32,8 @@ The camera requests video only after **Open camera**. It stops its tracks on lea
 | `src/views.js` | Shared controls and journey rendering |
 | `src/app.js` | Session state, navigation, camera lifecycle, installation |
 | `src/photo.js` | File verification, local image decoding, and frame capture |
+| `src/question-audio.js` | Opt-in offline questionnaire narration controller (`0.85x` pitch-preserving toggle) |
+| `assets/audio/{en,hi}/*.mp3` | Twelve pre-recorded 80 kbps mono English and Hindi question narration clips |
 | `manifest.webmanifest`, `sw.js` | Install metadata and offline allowlist |
 
 ```sh

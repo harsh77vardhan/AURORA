@@ -1,6 +1,8 @@
 # Aurora repository context
 
-Updated 4 December 2026. Start here when resuming or handing off Aurora.
+Updated 4 December 2026. Start here when resuming or handing off Aurora. For full persistent project context, verified status, git branch reconciliation, and contributor rules, also read [AGENTS.md](AGENTS.md), [docs/CURRENT_STATUS.md](docs/CURRENT_STATUS.md), and [docs/ENGINEERING_HANDOVER.md](docs/ENGINEERING_HANDOVER.md).
+
+> **Branch & Stabilization Note:** Work on this checkout is preserved on `stabilize/phase-4.1-repo-handover` (branched from local `main` `b976e3d`), which holds the frontend PWA (`75fcd2c..b976e3d`) and Phase 4 ML baseline files. Local `main` is 4 commits ahead and 5 commits behind `origin/main` (`992ab9b`, PR #1 `docs/healthy-eye-data-audit`), which holds the `v1` public data audit pipeline (`src/aurora/public_data/`, `reports/public_data/v1/`). Reconciling both branches cleanly is a required next integration step.
 
 ## What Aurora is
 
@@ -45,7 +47,7 @@ Open [http://127.0.0.1:4173](http://127.0.0.1:4173). Use **Explore sample result
 - **Research.** Use the root `requirements.txt` and `requirements-dev.txt` for the Python pipeline. Dataset download scripts require Kaggle credentials. The tracked data pipeline includes EDA, duplicate and augmentation-aware cleaning, and 70/15/15 splits.
 - **Primary modality.** `orvile/eye-diseases-classification` contains external eye photographs for Cataract, Conjunctivitis, Eyelid, Normal, and Uveitis. See the ADR for provenance and license.
 - **Retinal reference.** ODIR-5K contains fundus photos and is kept for baseline experimentation. It is excluded from the smartphone anterior eye pipeline.
-- **Local work at handoff.** The original checkout also had a separate MobileNetV3-Large baseline in progress, including `scripts/predict.py`, `configs/training_config.yaml`, `src/aurora/models/`, and `docs/model_baseline_report.md`. Those paths may be absent from a fresh clone until the research work is committed. The report describes a two-epoch frozen-backbone run with uncalibrated scores, weaker Uveitis recall, and possible image resolution shortcuts for the Normal class.
+- **Local work at handoff (now preserved on `stabilize/phase-4.1-repo-handover`).** The Phase 4 `MobileNetV3-Large` baseline (`scripts/predict.py`, `scripts/train_baseline.py`, `scripts/evaluate_model.py`, `configs/training_config.yaml`, `src/aurora/models/`, `models/artifact_manifest.json`, and `docs/model_baseline_report.md`) is preserved on `stabilize/phase-4.1-repo-handover` (branched from local `main` `b976e3d`). It is a two-epoch CPU baseline with frozen `features` and trainable `classifier[0..3]` (`1,236,485` trainable parameters), uncalibrated scores, weaker `Uveitis` recall (`64.29%`), and `Normal`-class thumbnail-resolution shortcuts (`100%` `41–89 px`).
 
 ## Boundaries
 
