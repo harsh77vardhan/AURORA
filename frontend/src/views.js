@@ -117,15 +117,17 @@ function questionView(state, t, loc) {
   return layout(t, 0, `
     <div class="question-progress">
       <div class="question-tools"><p class="eyebrow">${progress}</p>
-        <div class="sound-controls">
-          <button type="button" class="sound-button" data-action="audio-toggle" aria-pressed="false">${icon("sound")}${t.audioGuide}</button>
-          <button type="button" class="text-button" data-action="audio-replay" hidden>${t.replay}</button>
-        </div>
+
       </div>
       <p id="audio-status" role="status" class="notice notice-error"></p>
       <progress max="${questions.length}" value="${state.draft.question + 1}" aria-label="${progress}"></progress>
     </div>
     ${heading(loc(question.title), question.multiple ? t.pickMany : t.pickOne)}
+        <div class="sound-controls">
+          <button type="button" class="sound-button" data-action="audio-toggle" aria-pressed="false">${icon("sound")}${t.audioGuide}<span class="voice-state" aria-hidden="true" data-on="${t.audioOn}" data-off="${t.audioOff}">${t.audioOff}</span></button>
+          <button type="button" class="sound-button" data-action="audio-speed" hidden aria-pressed="false">${t.slower}</button>
+          <button type="button" class="text-button" data-action="audio-replay" hidden>${t.replay}</button>
+        </div>
     <form data-form="question" novalidate>
       <fieldset aria-labelledby="screen-title" aria-describedby="form-error">
         <legend class="sr-only">${loc(question.title)}</legend>

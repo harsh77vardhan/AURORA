@@ -1,7 +1,7 @@
 // Increment this version whenever a precached file changes.
 const scope = self.registration.scope;
 const CACHE_PREFIX = `aurora-shell:${scope}:`;
-const CACHE = `${CACHE_PREFIX}5`;
+const CACHE = `${CACHE_PREFIX}6`;
 const entry = new URL("./", scope).href;
 const index = new URL("./index.html", scope).href;
 const shell = new Set([
@@ -23,7 +23,7 @@ const shell = new Set([
 ].map((path) => new URL(path, scope).href));
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll([...shell])));
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll([...shell].map(url => new Request(url, { cache: "reload" })))));
 });
 
 self.addEventListener("activate", (event) => {

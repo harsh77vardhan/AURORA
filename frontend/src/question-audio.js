@@ -2,10 +2,16 @@
 export function createQuestionAudio() {
   let enabled = false;
   let current = null;
+  let slower = false;
 
   function sync() {
     const toggle = document.querySelector('[data-action="audio-toggle"]');
     if (!toggle) return;
+    const speed = document.querySelector('[data-action="audio-speed"]');
+    const badge = toggle.querySelector(".voice-state");
+    badge.textContent = enabled ? badge.dataset.on : badge.dataset.off;
+    speed.hidden = !enabled;
+    speed.setAttribute("aria-pressed", String(slower));
     toggle.setAttribute("aria-pressed", String(enabled));
     document.querySelector('[data-action="audio-replay"]').hidden = !enabled;
   }
@@ -34,6 +40,8 @@ export function createQuestionAudio() {
     status.textContent = "";
     const player = new Audio(new URL(`../assets/audio/${locale}/${id}.mp3`, import.meta.url));
     current = player;
+    player.preservesPitch = true;
+    player.playbackRate = slower ? 0.85 : 1;
     const failed = () => {
       if (current !== player) return;
       disable();
@@ -51,5 +59,11 @@ export function createQuestionAudio() {
     }
   }
 
-  return { disable, play, toggle };
+  function changeSpeed() {
+    slower = !slower;
+    if (current) current.playbackRate = slower ? 0.85 : 1;
+    sync();
+  }
+
+  return { disable, play, toggle, changeSpeed };
 }

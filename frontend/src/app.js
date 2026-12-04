@@ -363,6 +363,7 @@ const handlers = {
     show("questions");
   },
   "audio-toggle": () => audio.toggle(state.locale, questions[state.draft.question].id, words().audioError),
+  "audio-speed": audio.changeSpeed,
   "audio-replay": readQuestion,
   home: () => show("home"),
   language: (id) => {
