@@ -1,9 +1,20 @@
 # Scripts
 
-This directory contains standalone utility scripts for project automation, data acquisition, EDA, dataset preparation, and verification.
+This directory contains standalone utility scripts for project automation, data acquisition, EDA, dataset preparation, verification, training, evaluation, and CLI inference.
+
+## Running Scripts
+
+Scripts import the `aurora` package from `src/aurora/`, so running them requires either an editable installation (`pip install -e .`) or setting `PYTHONPATH=src` (for example, `PYTHONPATH=src python scripts/predict.py path/to/eye_image.jpg`).
+
+## Available Scripts
 
 - `download_datasets.py`: Downloads the baseline ODIR-5K retinal dataset (`datasets.baseline`) from Kaggle into `data/raw/odir-5k/`.
 - `download_anterior_dataset.py`: Downloads the primary anterior-segment eye dataset (`datasets.primary`, `orvile/eye-diseases-classification`) from Kaggle into `data/raw/eye-diseases-classification/`.
-- `run_eda.py`: Runs reproducible Exploratory Data Analysis (EDA) on the primary dataset (and baseline reference checks) and writes outputs to `reports/eda/`.
-- `prepare_dataset.py`: Performs data cleaning (exact/near duplicate handling, `RGBA -> RGB`, EXIF normalization, isolating `aug_*` files) and generates leakage-free 70/15/15 splits in `data/train/`, `data/val/`, and `data/test/`.
+- `run_eda.py`: Runs reproducible Exploratory Data Analysis (EDA) on the primary dataset and writes outputs to `reports/eda/`.
+- `prepare_dataset.py`: Performs data cleaning (`RGBA -> RGB`, EXIF normalization, duplicate & `aug_*` isolation) and generates leakage-free 70/15/15 splits in `data/train/`, `data/val/`, and `data/test/`.
 - `verify_preprocessing.py`: Verifies CPU DataLoader batch generation, image readability, tensor shapes, and split isolation without model training.
+- `train_baseline.py`: Trains and evaluates the baseline `MobileNetV3-Large` model using `configs/training_config.yaml` (supports `--config` and `--max-batches`).
+- `evaluate_model.py`: Evaluates a saved model checkpoint on `val` or `test` splits (`--config`, `--checkpoint`, `--split`) and generates reports in `reports/model/`.
+- `predict.py`: Runs single-image anterior eye risk screening inference from the CLI using the evaluation preprocessing transforms and a saved checkpoint (`python scripts/predict.py <image_path> [--config configs/training_config.yaml] [--checkpoint models/checkpoints/best_model.pt]`), printing the top predicted class, confidence percentage, and per-class softmax probabilities.
+
+> **Branch Note:** `origin/main` (PR #1) also contains public-data and intake scripts (`audit_incoming_data.py`, `run_public_data_pipeline.py`, `verify_overlap_audits.py`) that are not yet merged into this branch.
