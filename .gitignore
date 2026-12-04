@@ -50,6 +50,7 @@ cover/
 .env.*
 !.env.example
 .venv
+.venv/
 env/
 venv/
 ENV/
@@ -78,17 +79,57 @@ data/val/*
 !data/val/.gitkeep
 data/test/*
 !data/test/.gitkeep
+
+# Local photo / intake staging directories
+data/incoming/
+data/local_test_images/
+data/staging/
+data/external_test/
+data/quality_gate/
+data/public_archives/
+data/public_raw/
+data/public_prepared/
+reports/intake/
+
+# Model checkpoints & weights
 models/checkpoints/*
 !models/checkpoints/.gitkeep
 models/trained/*
 !models/trained/.gitkeep
+*.pt
+*.pth
+*.onnx
+*.tflite
+*.ckpt
+*.safetensors
+*.h5
 
-# Logs
+# Root-level personal / unlicensed / ad-hoc test photographs
+# (Never globally ignore images: frontend/assets/*, reports/eda/*, reports/model/* must stay trackable)
+my_eye.jpeg
+google_eye.jpg
+55.jpg
+/*.jpg
+/*.jpeg
+/*.png
+/*.webp
+/*.bmp
+/*.tif
+/*.tiff
+
+# Logs & temporary files
 logs/*
 !logs/README.md
+*.tmp
+*.log
+tmp/
 
-# Kaggle credentials
+# API keys & credentials
 kaggle.json
+*credentials*.json
+*.pem
+*.key
+*.p12
 
 # IDE / OS
 .vscode/
