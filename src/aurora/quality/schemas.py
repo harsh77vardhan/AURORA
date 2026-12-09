@@ -11,3 +11,5 @@ class QualityResult:
     uncertainty: str
     processing_ms: float
     provisional: bool = True
+    eye_bbox: tuple[int, int, int, int] | None = None
+    visibility: Literal["unknown", "established"] = "unknown"

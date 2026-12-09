@@ -1,23 +1,36 @@
-from pathlib import Path
 import io
-from PIL import Image, ImageOps, UnidentifiedImageError
+from pathlib import Path
+
+from PIL import Image, ImageOps
+
 
 def decode_image(path, config):
-    """Bound encoded and decoded sizes before full decoding."""
-    with Path(path).open("rb") as f:
-        payload = f.read(config.max_bytes + 1)
+    """Bound encoded bytes and raster dimensions before loading pixels."""
+    payload = bytearray()
+    with Path(path).open("rb") as file:
+        while len(payload) <= config.max_bytes:
+            remaining = config.max_bytes + 1 - len(payload)
+            chunk = file.read(min(remaining, 1024 * 1024))
+            if not chunk:
+                break
+            payload.extend(chunk)
     if not payload or len(payload) > config.max_bytes:
         raise ValueError("invalid_file_size")
-    with Image.open(io.BytesIO(payload)) as im:
-        if im.format not in {"JPEG", "PNG", "WEBP"}:
+
+    with Image.open(io.BytesIO(payload), formats=("JPEG", "PNG", "WEBP")) as image:
+        if image.format not in {"JPEG", "PNG", "WEBP"}:
+            # JPEG identification can switch the plugin to MPO.
             raise ValueError("unsupported_format")
-        if im.width * im.height > config.max_pixels:
+        if image.width * image.height > config.max_pixels:
             raise ValueError("pixel_limit_exceeded")
-        if getattr(im, "n_frames", 1) != 1:
+        if getattr(image, "n_frames", 1) != 1:
             raise ValueError("animated_image")
-        im.verify()
-    with Image.open(io.BytesIO(payload)) as im:
-        im = ImageOps.exif_transpose(im)
-        if "A" in im.getbands() or "transparency" in im.info:
-            raise ValueError("transparent_image")
-        return im.convert("RGB")
+        image.verify()
+
+    with Image.open(io.BytesIO(payload), formats=("JPEG", "PNG", "WEBP")) as source:
+        image = ImageOps.exif_transpose(source)
+        if "A" in image.getbands() or "transparency" in image.info:
+            # Some ordinary PNG exports include an entirely opaque alpha channel.
+            if image.convert("RGBA").getchannel("A").getextrema() != (255, 255):
+                raise ValueError("transparent_image")
+        return image.convert("RGB")
