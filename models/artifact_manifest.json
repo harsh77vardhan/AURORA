@@ -1,0 +1,112 @@
+{
+  "manifest_version": "1.0.0",
+  "experiment_name": "aurora_mobilenet_v3_large_baseline",
+  "run_metadata_path": "experiments/aurora_mobilenet_v3_large_baseline/run_metadata.json",
+  "run_timestamp_utc": "2026-11-27T18:35:14.191453+00:00",
+  "model": {
+    "architecture": "mobilenet_v3_large",
+    "pretrained": true,
+    "freeze_backbone": true,
+    "num_classes": 5,
+    "class_names": [
+      "Cataract",
+      "Conjunctivitis",
+      "Eyelid",
+      "Normal",
+      "Uveitis"
+    ],
+    "dropout": 0.2,
+    "parameters": {
+      "total": 4208437,
+      "trainable": 1236485,
+      "frozen": 2971952,
+      "trainable_layers": {
+        "classifier[0]": {
+          "type": "Linear(in_features=960, out_features=1280, bias=True)",
+          "parameters": 1230080,
+          "retained_pretrained": true
+        },
+        "classifier[1]": {
+          "type": "Hardswish()",
+          "parameters": 0,
+          "retained_pretrained": true
+        },
+        "classifier[2]": {
+          "type": "Dropout(p=0.2, inplace=True)",
+          "parameters": 0,
+          "replaced": true
+        },
+        "classifier[3]": {
+          "type": "Linear(in_features=1280, out_features=5, bias=True)",
+          "parameters": 6405,
+          "replaced": true
+        }
+      }
+    }
+  },
+  "dataset": {
+    "dataset_version": "odir_excluded_eye_diseases_clean_v1",
+    "dataset_metadata_path": "data/processed/metadata/split_summary.json",
+    "split_totals": {
+      "train": 1321,
+      "val": 283,
+      "test": 283
+    }
+  },
+  "training": {
+    "config_path": "configs/training_config.yaml",
+    "preprocessing_config_path": "configs/preprocessing_config.yaml",
+    "config_snapshot_path": "experiments/aurora_mobilenet_v3_large_baseline/training_config_snapshot.yaml",
+    "epochs_completed": 2,
+    "best_epoch": 2,
+    "monitored_metric": "val_loss",
+    "best_monitored_value": 0.4934,
+    "random_seed": 42,
+    "device": "cpu"
+  },
+  "verified_metrics": {
+    "eval_split": "test",
+    "num_samples": 283,
+    "metrics_path": "reports/model/metrics.json",
+    "accuracy": 0.8551,
+    "macro_precision": 0.8349,
+    "macro_recall": 0.8133,
+    "macro_f1": 0.821,
+    "weighted_precision": 0.8606,
+    "weighted_recall": 0.8551,
+    "weighted_f1": 0.8549,
+    "roc_auc_macro_ovr": 0.9712
+  },
+  "preserved_checkpoints": [
+    {
+      "path": "models/checkpoints/best_model.pt",
+      "role": "best_checkpoint",
+      "size_bytes": 26934037,
+      "sha256": "3e4eceb83c159f9ae38ff4117f89b141f24d00ae30d0a0f5dc113395afdcf368",
+      "epoch": 2,
+      "best_metric": 0.4934
+    },
+    {
+      "path": "models/checkpoints/last_model.pt",
+      "role": "last_checkpoint",
+      "size_bytes": 26934037,
+      "sha256": "8344b800b94f2c8d1a41f5f3582b04b90a2bec5cfad5f9e21dc4a76d3c15e40b",
+      "epoch": 2,
+      "best_metric": 0.4934
+    },
+    {
+      "path": "models/trained/aurora_mobilenet_v3_large_baseline.pt",
+      "role": "exported_baseline_model",
+      "size_bytes": 26934037,
+      "sha256": "3e4eceb83c159f9ae38ff4117f89b141f24d00ae30d0a0f5dc113395afdcf368",
+      "epoch": 2,
+      "best_metric": 0.4934,
+      "note": "Exact copy of models/checkpoints/best_model.pt exported at end of training."
+    }
+  ],
+  "git_tracking_policy": {
+    "binaries_committed_to_git": false,
+    "gitignore_excluded": true,
+    "note": "Model checkpoint binaries (.pt) are preserved locally and excluded from Git via .gitignore (models/checkpoints/*, models/trained/*, *.pt). This manifest tracks their verified paths, byte sizes, SHA-256 checksums, and provenance without committing binary weights to the repository."
+  }
+}

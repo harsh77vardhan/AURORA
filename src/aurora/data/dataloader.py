@@ -29,9 +29,16 @@ class DataPipelineBundle:
 
 def create_dataloaders(
     config_path: Path | str = DEFAULT_PREPROCESSING_CONFIG_PATH,
+    batch_size: int | None = None,
+    num_workers: int | None = None,
+    seed: int | None = None,
 ) -> DataPipelineBundle:
     """Create reproducible CPU-ready DataLoaders for train, val, and test splits."""
     cfg = load_preprocessing_config(config_path)
+    effective_batch_size = batch_size if batch_size is not None else cfg.dataloader.batch_size
+    effective_num_workers = num_workers if num_workers is not None else cfg.dataloader.num_workers
+    effective_seed = seed if seed is not None else cfg.dataloader.seed
+
     transforms_by_split = build_transforms(cfg)
 
     train_dataset = AnteriorEyeDataset(
@@ -57,31 +64,31 @@ def create_dataloaders(
     datasets = {"train": train_dataset, "val": val_dataset, "test": test_dataset}
 
     generator = torch.Generator()
-    generator.manual_seed(cfg.dataloader.seed)
+    generator.manual_seed(effective_seed)
 
     dataloaders = {
         "train": DataLoader(
             train_dataset,
-            batch_size=cfg.dataloader.batch_size,
+            batch_size=effective_batch_size,
             shuffle=True,
-            num_workers=cfg.dataloader.num_workers,
+            num_workers=effective_num_workers,
             pin_memory=cfg.dataloader.pin_memory,
             drop_last=cfg.dataloader.drop_last_train,
             generator=generator,
         ),
         "val": DataLoader(
             val_dataset,
-            batch_size=cfg.dataloader.batch_size,
+            batch_size=effective_batch_size,
             shuffle=False,
-            num_workers=cfg.dataloader.num_workers,
+            num_workers=effective_num_workers,
             pin_memory=cfg.dataloader.pin_memory,
             drop_last=False,
         ),
         "test": DataLoader(
             test_dataset,
-            batch_size=cfg.dataloader.batch_size,
+            batch_size=effective_batch_size,
             shuffle=False,
-            num_workers=cfg.dataloader.num_workers,
+            num_workers=effective_num_workers,
             pin_memory=cfg.dataloader.pin_memory,
             drop_last=False,
         ),

@@ -1,0 +1,21 @@
+{
+  "experiment_name": "aurora_mobilenet_v3_large_baseline",
+  "timestamp_utc": "2026-11-27T18:35:14.191453+00:00",
+  "architecture": "mobilenet_v3_large",
+  "pretrained": true,
+  "freeze_backbone": true,
+  "total_parameters": 4208437,
+  "trainable_parameters": 1236485,
+  "device": "cpu",
+  "random_seed": 42,
+  "dataset_version": "odir_excluded_eye_diseases_clean_v1",
+  "dataset_split_totals": {
+    "train": 1321,
+    "val": 283,
+    "test": 283
+  },
+  "best_epoch": 2,
+  "monitored_metric": "val_loss",
+  "best_monitored_value": 0.4934,
+  "epochs_completed": 2
+}
