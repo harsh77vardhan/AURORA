@@ -5,9 +5,9 @@ This directory contains project documentation, handover guides, technical report
 ## Project Context, Status & Handover (Phase 4.1)
 
 - `PROJECT_CONTEXT.md`: Mission, target screening journey, dataset provenance, `Normal` resolution confounding, and environment policies.
-- `CURRENT_STATUS.md`: Evidence-tagged status of git branch divergence (`stabilize/phase-4.1-repo-handover` vs. `origin/main`), ML baseline (including the `MobileNetV3-Large` trainable-head clarification for `model_baseline_report.md`), frontend/backend gaps, and known bugs.
-- `ROADMAP.md`: Phased roadmap from Phase 4.1 stabilization through Phase 5–7 hardening and validation.
-- `ENGINEERING_HANDOVER.md`: Day-one environment setup, verified CLI commands, `origin/main` merge instructions, and bug backlog.
+- `CURRENT_STATUS.md`: Evidence-tagged status of the integrated repository (`integrate/phase-4.1-and-public-data`), ML baseline (including the `MobileNetV3-Large` trainable-head clarification for `model_baseline_report.md`), `v1` public-data pipeline, frontend/backend gaps, and known bugs.
+- `ROADMAP.md`: Phased roadmap from Phase 4.1/4.2 stabilization and integration through Phase 5–7 hardening and validation.
+- `ENGINEERING_HANDOVER.md`: Day-one environment setup, verified CLI commands, `v1` public-data materialization notes, and bug backlog.
 - `DECISION_LOG.md`: Chronological record of project decisions and documented report corrections.
 
 ## Technical Reports & Decisions

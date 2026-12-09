@@ -1,0 +1,73 @@
+{
+  "source_id": "conjunctivitis",
+  "images_scanned": 1357,
+  "candidate_label_dimensions": {
+    "Effected": {
+      "readable": 371,
+      "min_width": 165,
+      "max_width": 1280,
+      "min_height": 142,
+      "max_height": 800,
+      "mean_width": 859.7,
+      "mean_height": 523.28
+    },
+    "Normal": {
+      "readable": 986,
+      "min_width": 140,
+      "max_width": 736,
+      "min_height": 104,
+      "max_height": 1144,
+      "mean_width": 297.39,
+      "mean_height": 224.3
+    }
+  },
+  "readable": 1357,
+  "corrupt": 0,
+  "reference_images": 6316,
+  "reference_comparison_complete": true,
+  "reference_inventory": [
+    {
+      "source_id": "reference_0",
+      "directory_name": "primary",
+      "images": 2298
+    },
+    {
+      "source_id": "reference_1",
+      "directory_name": "mobile",
+      "images": 4018
+    }
+  ],
+  "technical_audit_complete": true,
+  "clinical_reliability_established": false,
+  "reference_overlap": {
+    "exact_incoming_images": 0,
+    "pixel_exact_incoming_images": 0,
+    "near_candidate_incoming_images": 55,
+    "any_match_incoming_images": 55,
+    "pairs_by_kind": {
+      "near_candidate": 150
+    }
+  },
+  "within_incoming_pairs_by_kind": {
+    "exact": 811,
+    "near_candidate": 476
+  },
+  "near_duplicate_algorithm": "64-bit grayscale dHash, horizontal-flip invariant",
+  "near_duplicate_hamming_threshold": 3,
+  "duplicate_pairs": 1437,
+  "candidate_label_counts": {
+    "Effected": 371,
+    "Normal": 986
+  },
+  "quality_counts": {
+    "pending": 1357
+  },
+  "review_complete_images": 0,
+  "training_ready": false,
+  "status": "review_required",
+  "limitations": [
+    "Clinical fields are supplied by the reviewer, not certified by this tool.",
+    "dHash matches are candidates; absence does not establish patient independence.",
+    "No splits are assigned. Cohort design and source-confounding review remain required."
+  ]
+}

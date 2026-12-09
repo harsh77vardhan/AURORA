@@ -1,3 +1,7 @@
+# Historical dataset review
+
+The decision below describes the original dataset stage. The current public-data release expands the corpus and is documented in [public_data_card.md](public_data_card.md) and [public_data_pipeline.md](public_data_pipeline.md).
+
 # AURORA Dataset Review & Expansion Evaluation (Phase 1 Refinement)
 
 **Current Primary Dataset:** `orvile/eye-diseases-classification` (`data/raw/eye-diseases-classification/` -> cleaned `1,887` images across `Normal`, `Cataract`, `Eyelid`, `Conjunctivitis`, `Uveitis`)  

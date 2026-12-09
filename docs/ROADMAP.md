@@ -1,28 +1,29 @@
 # AURORA Development Roadmap
 
-This roadmap sequences work from the current **Phase 4.1 stabilization** branch (`stabilize/phase-4.1-repo-handover`) toward a safe, empirically tested screening prototype.
+This roadmap sequences work from the **Phase 4.2 integrated repository** (`integrate/phase-4.1-and-public-data`) toward a safe, empirically tested screening prototype.
 
 > **Reminder:** AURORA is a research system and is **not clinically validated**. Progression to each later phase depends on passing measurable safety and generalization gates in the preceding phase.
 
 ---
 
-## Phase 4.1 (Current): Repository Stabilization & Reconciliation
+## Phase 4.1 & 4.2 (Completed on Integration Branch): Stabilization & Reconciliation
 
-- **Goal:** Establish accurate documentation, preserve diverged local work, reconcile with `origin/main` (`992ab9b`), and fix verified code/security bugs.
-- **Deliverables:**
-  1. Persistent project context & handover docs (`AGENTS.md`, `docs/{PROJECT_CONTEXT,CURRENT_STATUS,ROADMAP,ENGINEERING_HANDOVER,DECISION_LOG}.md`, README updates).
-  2. Cleanly commit and merge `stabilize/phase-4.1-repo-handover` with `origin/main` (`992ab9b`, PR #1 `docs/healthy-eye-data-audit`) without losing either branch's work.
-  3. Fix verified bugs (`torch.load(..., weights_only=True)`, `best_epoch` resume bug, `num_classes` validation, symmetric `mirror_dhash` check in `prepare_dataset.py`, dataset-independent test skipping/fixtures in `test_preprocessing.py`).
-  4. Install dev tools (`requirements-dev.txt`) and ensure `pytest` + `ruff` run cleanly in CI/local checks.
+- **Status:** Completed on `integrate/phase-4.1-and-public-data` (pending PR review & merge into `main`).
+- **Completed Deliverables:**
+  1. Persistent project context & handover docs (`AGENTS.md`, `docs/{PROJECT_CONTEXT,CURRENT_STATUS,ROADMAP,ENGINEERING_HANDOVER,DECISION_LOG}.md`, README updates, `models/artifact_manifest.json`).
+  2. Cleanly merged `stabilize/phase-4.1-repo-handover` (`33d05e1`) and `origin/main` (`992ab9b`, PR #1 `docs/healthy-eye-data-audit`), preserving ML baseline, PWA, and `v1` public-data pipeline (`37/37` unit tests passing).
+- **Remaining Engineering Hygiene (Pre-Phase 5):**
+  1. Fix verified bugs (`torch.load(..., weights_only=True)`, `best_epoch` resume bug, `num_classes` validation, symmetric `mirror_dhash` check in `prepare_dataset.py`, dataset-independent guard in `test_preprocessing.py`).
+  2. Install dev tools (`requirements-dev.txt`) so `pytest` + `ruff` run cleanly in local/CI checks.
 
 ---
 
-## Phase 5A: Public Data Integration & Resolution-Shortcut Remediation
+## Phase 5A: Public Data Materialization & Resolution-Shortcut Remediation
 
 - **Goal:** Eliminate the `Normal`-class thumbnail shortcut (`41–89 px`) and expand evaluation coverage without split leakage.
 - **Work Items:**
-  1. Integrate `origin/main` (`992ab9b`) `src/aurora/public_data/` and `reports/public_data/v1/` (`2,951` canonical images across 3 public datasets, including `1,020` `Normal` images with `372` having shortest side `>= 224 px`).
-  2. Measure remaining resolution confounding even in the expanded `v1` pool (since `648/1,020` `Normal` images still have shortest side `< 224 px`).
+  1. Materialize the integrated `v1` public-data corpus locally/in Colab via `scripts/run_public_data_pipeline.py` (`2,951` canonical images across 3 public datasets, including `1,020` `Normal` images with `372` having shortest side `>= 224 px`).
+  2. Measure remaining resolution confounding in the expanded `v1` pool (since `648/1,020` `Normal` images still have `< 100 px` dimensions).
   3. Add controlled downscale-blur / compression regularization ablations during training only (`docs/data_balance_strategy.md`) and benchmark against a high-resolution external healthy-eye test set.
   4. Curate a dedicated **non-eye / blur / dark / unusable** evaluation set to test rejection gates.
 

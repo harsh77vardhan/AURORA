@@ -90,6 +90,22 @@ python3 -m http.server 4173 --bind 127.0.0.1 --directory frontend
 
 Open [http://127.0.0.1:4173](http://127.0.0.1:4173) and select **Start eye check** or **Explore sample results**. Read [context.md](context.md) and [docs/CURRENT_STATUS.md](docs/CURRENT_STATUS.md) for the project handoff, dependencies, and next steps.
 
+## Public Data Pipeline (research preparation)
+
+Public-data acquisition, representation, EDA, deduplication, splitting, and CPU batch verification are implemented in `src/aurora/public_data/` (manifests/reports are committed under `reports/public_data/v1/`; raw archives and prepared PNGs are excluded from Git and materialized on demand).
+
+```bash
+python -m pip install -r requirements-data.txt
+python scripts/run_public_data_pipeline.py --report reports/public_data/reproduced
+```
+
+- [Pipeline guide](docs/public_data_pipeline.md): sources, reproducibility, schemas, and limitations.
+- [Generated EDA](reports/public_data/v1/README.md): actual source/class distributions (`2,951` canonical images) and plots.
+- [Data card](docs/public_data_card.md): what the research dataset represents and where it falls short.
+- [Public preprocessing config](configs/public_preprocessing_config.yaml): integration with the existing PyTorch DataLoaders.
+
+The pipeline uses pinned public archives and upstream research labels. No private data collection is required for this phase. Clinical validation and patient independence are not established by public-data preparation.
+
 ## Getting Started
 
 ### 1. Environment Setup

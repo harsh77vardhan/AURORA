@@ -1,0 +1,161 @@
+{
+  "class_splits": {
+    "Cataract": {
+      "test": 103,
+      "train": 484,
+      "val": 103
+    },
+    "Conjunctivitis": {
+      "test": 50,
+      "train": 237,
+      "val": 50
+    },
+    "Eyelid": {
+      "test": 65,
+      "train": 301,
+      "val": 65
+    },
+    "Normal": {
+      "test": 153,
+      "train": 714,
+      "val": 153
+    },
+    "Uveitis": {
+      "test": 71,
+      "train": 331,
+      "val": 71
+    }
+  },
+  "clinical_validation_complete": false,
+  "corrupt": 0,
+  "cross_source_pairs": {
+    "conjunctivitis + mobile:near_candidate": 130,
+    "conjunctivitis + primary:near_candidate": 20,
+    "mobile + primary:near_candidate": 2910,
+    "mobile + primary:pixel_sha256": 2298,
+    "mobile + primary:sha256": 2298
+  },
+  "duplicate_pair_types": {
+    "near_candidate": 6603,
+    "pixel_sha256": 3076,
+    "sha256": 3074
+  },
+  "exclusions": {
+    "conflicting_upstream_labels": 50,
+    "pre_augmented": 338,
+    "same_similarity_group": 3683
+  },
+  "images_scanned": 7673,
+  "limitations": [
+    "Labels are upstream public labels, not independently clinician-verified.",
+    "No patient identifiers: similarity-separated splits are not patient-independent.",
+    "Mobile dataset title is not evidence of a documented smartphone capture protocol.",
+    "Source, resolution, watermark and clinical-photo shortcuts remain possible.",
+    "Resolution bands and edge energy describe images; they do not certify usability."
+  ],
+  "readable": 7673,
+  "research_preparation_complete": true,
+  "research_split_counts": {
+    "test": 442,
+    "train": 2067,
+    "val": 442
+  },
+  "source_label_counts": {
+    "conjunctivitis": {
+      "Effected": 371,
+      "Normal": 986
+    },
+    "mobile": {
+      "Cataract": 1181,
+      "Conjunctivitis": 357,
+      "Eyelid": 525,
+      "Normal": 1370,
+      "Uveitis": 585
+    },
+    "primary": {
+      "Cataract": 544,
+      "Conjunctivitis": 357,
+      "Eyelid": 525,
+      "Normal": 649,
+      "Uveitis": 223
+    }
+  },
+  "source_status_counts": {
+    "conjunctivitis": {
+      "auxiliary_review": 651,
+      "duplicate_candidate": 697,
+      "quarantined": 9
+    },
+    "mobile": {
+      "duplicate_candidate": 1909,
+      "quarantined": 32,
+      "research_retained": 2077
+    },
+    "primary": {
+      "duplicate_candidate": 1077,
+      "quarantined": 347,
+      "research_retained": 874
+    }
+  },
+  "statuses": {
+    "auxiliary_review": 651,
+    "duplicate_candidate": 3683,
+    "quarantined": 388,
+    "research_retained": 2951
+  },
+  "unique_similarity_groups": 3611,
+  "verification": {
+    "batches": {
+      "test": {
+        "deterministic": true,
+        "dtype": "float32",
+        "images": 442,
+        "shape": [
+          "N",
+          3,
+          224,
+          224
+        ]
+      },
+      "train": {
+        "deterministic": true,
+        "dtype": "float32",
+        "images": 2067,
+        "shape": [
+          "N",
+          3,
+          224,
+          224
+        ]
+      },
+      "val": {
+        "deterministic": true,
+        "dtype": "float32",
+        "images": 442,
+        "shape": [
+          "N",
+          3,
+          224,
+          224
+        ]
+      }
+    },
+    "cross_split_overlaps": {
+      "train_test_group_id": 0,
+      "train_test_pixel_sha256": 0,
+      "train_test_sha256": 0,
+      "train_val_group_id": 0,
+      "train_val_pixel_sha256": 0,
+      "train_val_sha256": 0,
+      "val_test_group_id": 0,
+      "val_test_pixel_sha256": 0,
+      "val_test_sha256": 0
+    },
+    "materialization": {
+      "prepared_images": 2951,
+      "rgb_geometry_and_pixel_checks_passed": true
+    },
+    "note": "Similarity groups are not participant identities. Upstream patient IDs are absent.",
+    "patient_independence_established": false
+  }
+}

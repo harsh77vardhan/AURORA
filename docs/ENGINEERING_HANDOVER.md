@@ -67,38 +67,34 @@ python scripts/evaluate_model.py --checkpoint models/checkpoints/best_model.pt -
 python scripts/predict.py path/to/eye_image.jpg --checkpoint models/checkpoints/best_model.pt
 ```
 
-### 2.4 Tests
+### 2.4 Public-Data Pipeline & Verification (Materialized On Demand)
 ```bash
-# Runs model unit tests without needing local datasets
-python -m unittest tests/test_models.py -v
+# Materialize the v1 public-data corpus (downloads ~700 MB across 3 pinned Kaggle archives)
+python scripts/run_public_data_pipeline.py --report reports/public_data/reproduced
 
-# Preprocessing unit tests (NOTE: test_preprocessing.py:51 fails without local data/train|val|test)
+# Verify overlap audits against published v1 manifests
+python scripts/verify_overlap_audits.py
+```
+
+### 2.5 Tests
+```bash
+# Runs all 37 tests across models, preprocessing, intake audit, and public-data pipeline
 python -m unittest discover -s tests -v
+
+# Dataset-independent tests (run without local data/train|val|test)
+python -m unittest tests/test_models.py tests/test_intake_audit.py tests/test_public_data_pipeline.py -v
 ```
 
 ---
 
-## 3. Git Branch Reconciliation Guide `[VERIFIED]`
+## 3. Git Branch Integration Status `[VERIFIED]`
 
-Current state on branch `stabilize/phase-4.1-repo-handover`:
-- Local `main` (`b976e3d`) is **4 commits ahead and 5 commits behind** `origin/main` (`992ab9b`, PR #1 `docs/healthy-eye-data-audit`).
-- `stabilize/phase-4.1-repo-handover` was branched from `b976e3d` and holds the local frontend PWA commits (`75fcd2c..b976e3d`), the uncommitted Phase 4 ML baseline files, and Phase 4.1 handover docs.
-- `origin/main` (`992ab9b`) holds the `v1` public data audit pipeline (`src/aurora/public_data/`, `configs/{public_data,data_sources}.json`, `configs/public_preprocessing_config.yaml`, `scripts/{audit_incoming_data,run_public_data_pipeline,verify_overlap_audits}.py`, `docs/{healthy_eye_data_audit,data_intake,data_phase_status,public_data_card,public_data_pipeline}.md`, `reports/public_data/v1/`).
-
-### Safe Reconciliation Workflow (Next Integration Step)
-1. **Verify clean commit on `stabilize/phase-4.1-repo-handover`:** Review `git status` and commit tracked code/docs carefully—**never** commit `data/`, `models/checkpoints/*.pt`, `models/trained/*.pt`, `.env`, or personal images.
-2. **Inspect overlap with `origin/main` before merging:**
-   ```bash
-   git fetch origin
-   git diff --stat stabilize/phase-4.1-repo-handover..origin/main
-   ```
-3. **Merge `origin/main` into an integration branch (no `--force`, no rebase rewriting shared history):**
-   ```bash
-   git checkout -b integrate/phase-4.1-and-public-data stabilize/phase-4.1-repo-handover
-   git merge origin/main
-   ```
-4. **Resolve overlapping documentation/configs carefully:** Check `README.md`, `docs/README.md`, `configs/README.md`, `scripts/README.md`, `tests/README.md`, `requirements*.txt`, and `.gitignore` so neither the Phase 4 baseline nor the `v1` public data pipeline is dropped.
-5. **Run all tests after merge:** `test_models.py`, `test_intake_audit.py`, `test_public_data_pipeline.py`, and JS checks.
+- `integrate/phase-4.1-and-public-data` merges `stabilize/phase-4.1-repo-handover` (`33d05e1`) with `origin/main` (`992ab9b`, PR #1 `docs/healthy-eye-data-audit`).
+- Both streams are now unified:
+  - Phase 4 `MobileNetV3-Large` baseline (`src/aurora/models/`, `models/artifact_manifest.json`, `reports/model/`)
+  - Bilingual offline PWA (`frontend/`)
+  - `v1` public-data & overlap-audit pipeline (`src/aurora/public_data/`, `configs/{public_data,data_sources}.json`, `configs/public_preprocessing_config.yaml`, `reports/public_data/v1/`, `reports/overlap_audit/v1/`)
+- **Note on public-data binaries:** `reports/public_data/v1/` manifests and charts are tracked in Git, while `data/public_archives/`, `data/public_raw/`, and `data/public_prepared/` are gitignored and **not** present locally until `scripts/run_public_data_pipeline.py` is run.
 
 ---
 

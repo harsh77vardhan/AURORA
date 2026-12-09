@@ -2,7 +2,7 @@
 
 Updated 4 December 2026. Start here when resuming or handing off Aurora. For full persistent project context, verified status, git branch reconciliation, and contributor rules, also read [AGENTS.md](AGENTS.md), [docs/CURRENT_STATUS.md](docs/CURRENT_STATUS.md), and [docs/ENGINEERING_HANDOVER.md](docs/ENGINEERING_HANDOVER.md).
 
-> **Branch & Stabilization Note:** Work on this checkout is preserved on `stabilize/phase-4.1-repo-handover` (branched from local `main` `b976e3d`), which holds the frontend PWA (`75fcd2c..b976e3d`) and Phase 4 ML baseline files. Local `main` is 4 commits ahead and 5 commits behind `origin/main` (`992ab9b`, PR #1 `docs/healthy-eye-data-audit`), which holds the `v1` public data audit pipeline (`src/aurora/public_data/`, `reports/public_data/v1/`). Reconciling both branches cleanly is a required next integration step.
+> **Integration Status:** On `integrate/phase-4.1-and-public-data`, the frontend PWA (`75fcd2c..b976e3d`), Phase 4 ML baseline (`stabilize/phase-4.1-repo-handover` `33d05e1`), and `v1` public-data audit pipeline (`origin/main` `992ab9b`, `src/aurora/public_data/`, `reports/public_data/v1/`) are unified in one repository.
 
 ## What Aurora is
 

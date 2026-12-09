@@ -1,7 +1,7 @@
 # AGENTS.md — Contributor & AI Agent Guide for AURORA
 
-**Active Branch:** `stabilize/phase-4.1-repo-handover` (branched from local `main` at `b976e3d`)  
-**Status:** Research prototype in stabilization — **NOT clinically validated, NOT a diagnostic medical device.**
+**Active Branch:** `integrate/phase-4.1-and-public-data` (integrating `stabilize/phase-4.1-repo-handover` at `33d05e1` with `origin/main` at `992ab9b`)  
+**Status:** Integrated research prototype — **NOT clinically validated, NOT a diagnostic medical device.**
 
 Read this file before modifying code, running experiments, or making claims about AURORA's capabilities.
 
@@ -35,11 +35,11 @@ Read this file before modifying code, running experiments, or making claims abou
 
 ## 3. Git Branch Topology (Important!)
 
-`[VERIFIED]` Before merging, pulling, or creating branches, understand the current divergence:
+`[VERIFIED]` Repository branches were unified on `integrate/phase-4.1-and-public-data`:
 
-- **`stabilize/phase-4.1-repo-handover` (current branch):** Created from local `main` (`b976e3d`) to safely preserve local frontend PWA work (`75fcd2c..b976e3d`) and Phase 4 ML baseline work (`src/aurora/models/`, `configs/training_config.yaml`, `scripts/{train_baseline,evaluate_model,predict}.py`, `tests/test_models.py`, `experiments/`, `reports/model/`) without discarding or force-merging anything.
-- **`origin/main` (`992ab9b`, PR #1 `docs/healthy-eye-data-audit`):** Local `main` (`b976e3d`) is **4 commits ahead and 5 commits behind** `origin/main`. `origin/main` contains `src/aurora/public_data/`, `configs/{public_data,data_sources}.json`, `configs/public_preprocessing_config.yaml`, `scripts/{audit_incoming_data,run_public_data_pipeline,verify_overlap_audits}.py`, `docs/{healthy_eye_data_audit,data_intake,data_phase_status,public_data_card,public_data_pipeline}.md`, and `reports/public_data/v1/` (`2,951` canonical images across 3 public datasets including `1,020` `Normal` images).
-- **Rule:** Reconciling `stabilize/phase-4.1-repo-handover` with `origin/main` (`992ab9b`) is an explicit upcoming integration step—do not force-push or drop either branch's work. See [docs/ENGINEERING_HANDOVER.md](docs/ENGINEERING_HANDOVER.md).
+- **`stabilize/phase-4.1-repo-handover` (`33d05e1`):** Preserved local frontend PWA work (`75fcd2c..b976e3d`), Phase 4 ML baseline (`src/aurora/models/`, `configs/training_config.yaml`, `scripts/{train_baseline,evaluate_model,predict}.py`, `tests/test_models.py`, `experiments/`, `reports/model/`, `models/artifact_manifest.json`), `.gitignore` hardening, and handover docs.
+- **`origin/main` (`992ab9b`, PR #1 `docs/healthy-eye-data-audit`):** Contributed `src/aurora/public_data/`, `configs/{public_data,data_sources}.json`, `configs/public_preprocessing_config.yaml`, `scripts/{audit_incoming_data,run_public_data_pipeline,verify_overlap_audits}.py`, `tests/{test_intake_audit,test_public_data_pipeline}.py`, `docs/{healthy_eye_data_audit,data_intake,data_phase_status,public_data_card,public_data_pipeline}.md`, and `reports/public_data/v1/` (`2,951` canonical images documented/manifested across 3 public datasets including `1,020` `Normal` images; raw/prepared PNGs are gitignored and require `scripts/run_public_data_pipeline.py` to materialize locally).
+- **Rule:** Do not force-push or drop either stream's work; `main` is updated via PR from `integrate/phase-4.1-and-public-data`. See [docs/ENGINEERING_HANDOVER.md](docs/ENGINEERING_HANDOVER.md).
 
 ---
 

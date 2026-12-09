@@ -16,5 +16,6 @@ Scripts import the `aurora` package from `src/aurora/`, so running them requires
 - `train_baseline.py`: Trains and evaluates the baseline `MobileNetV3-Large` model using `configs/training_config.yaml` (supports `--config` and `--max-batches`).
 - `evaluate_model.py`: Evaluates a saved model checkpoint on `val` or `test` splits (`--config`, `--checkpoint`, `--split`) and generates reports in `reports/model/`.
 - `predict.py`: Runs single-image anterior eye risk screening inference from the CLI using the evaluation preprocessing transforms and a saved checkpoint (`python scripts/predict.py <image_path> [--config configs/training_config.yaml] [--checkpoint models/checkpoints/best_model.pt]`), printing the top predicted class, confidence percentage, and per-class softmax probabilities.
-
-> **Branch Note:** `origin/main` (PR #1) also contains public-data and intake scripts (`audit_incoming_data.py`, `run_public_data_pipeline.py`, `verify_overlap_audits.py`) that are not yet merged into this branch.
+- `audit_incoming_data.py`: Audits separate incoming images and optional existing reference datasets; writes manifests, duplicate candidates, and a clinical/quality review sheet. See `docs/data_intake.md`. Does not assign clinical labels or training splits.
+- `run_public_data_pipeline.py`: End-to-end pinned public acquisition, source-aware representation, global deduplication, research splits, RGB preparation, EDA, and CPU batch verification. See `docs/public_data_pipeline.md`.
+- `verify_overlap_audits.py`: Verifies exact/pixel overlap against the existing public inventory and sampled perceptual matches against brute force; publishes aggregate audit evidence. See `reports/overlap_audit/v1/README.md`.

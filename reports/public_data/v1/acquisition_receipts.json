@@ -1,0 +1,32 @@
+[
+  {
+    "source_id": "primary",
+    "source_url": "https://www.kaggle.com/datasets/orvile/eye-diseases-classification",
+    "download_url": "https://www.kaggle.com/api/v1/datasets/download/orvile/eye-diseases-classification?datasetVersionNumber=1",
+    "version": 1,
+    "publisher_stated_license": "CC BY 4.0",
+    "archive_sha256": "bb1f37c821d144c3be6841b005e16ce811ce0ea86fd736663afb99da406cafa3",
+    "archive_bytes": 42180520,
+    "image_count": 2298
+  },
+  {
+    "source_id": "mobile",
+    "source_url": "https://www.kaggle.com/datasets/orvile/mobile-eye-diseases-classification",
+    "download_url": "https://www.kaggle.com/api/v1/datasets/download/orvile/mobile-eye-diseases-classification?datasetVersionNumber=1",
+    "version": 1,
+    "publisher_stated_license": "MIT",
+    "archive_sha256": "0bcb95f37e39bb15bed5ea8e05ca2cb6e1d473055b37e30b20b798e2fc23916e",
+    "archive_bytes": 617334524,
+    "image_count": 4018
+  },
+  {
+    "source_id": "conjunctivitis",
+    "source_url": "https://www.kaggle.com/datasets/revengerdna/conjunctivitis-dataset",
+    "download_url": "https://www.kaggle.com/api/v1/datasets/download/revengerdna/conjunctivitis-dataset?datasetVersionNumber=1",
+    "version": 1,
+    "publisher_stated_license": "MIT",
+    "archive_sha256": "d7dd09e54f0b3b02d8ad62e83704976827a37f3887435cf39c116d610a15b36f",
+    "archive_bytes": 40864464,
+    "image_count": 1357
+  }
+]

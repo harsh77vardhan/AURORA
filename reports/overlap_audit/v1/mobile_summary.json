@@ -1,0 +1,100 @@
+{
+  "source_id": "mobile",
+  "images_scanned": 4018,
+  "candidate_label_dimensions": {
+    "Cataract": {
+      "readable": 1181,
+      "min_width": 64,
+      "max_width": 6622,
+      "min_height": 57,
+      "max_height": 3456,
+      "mean_width": 553.76,
+      "mean_height": 442.67
+    },
+    "Conjunctivitis": {
+      "readable": 357,
+      "min_width": 117,
+      "max_width": 741,
+      "min_height": 120,
+      "max_height": 557,
+      "mean_width": 351.6,
+      "mean_height": 251.58
+    },
+    "Eyelid": {
+      "readable": 525,
+      "min_width": 61,
+      "max_width": 351,
+      "min_height": 53,
+      "max_height": 238,
+      "mean_width": 201.62,
+      "mean_height": 150.54
+    },
+    "Normal": {
+      "readable": 1370,
+      "min_width": 41,
+      "max_width": 5739,
+      "min_height": 36,
+      "max_height": 3826,
+      "mean_width": 353.07,
+      "mean_height": 311.66
+    },
+    "Uveitis": {
+      "readable": 585,
+      "min_width": 69,
+      "max_width": 640,
+      "min_height": 44,
+      "max_height": 640,
+      "mean_width": 525.42,
+      "mean_height": 492.04
+    }
+  },
+  "readable": 4018,
+  "corrupt": 0,
+  "reference_images": 2298,
+  "reference_comparison_complete": true,
+  "reference_inventory": [
+    {
+      "source_id": "reference_0",
+      "directory_name": "primary",
+      "images": 2298
+    }
+  ],
+  "technical_audit_complete": true,
+  "clinical_reliability_established": false,
+  "reference_overlap": {
+    "exact_incoming_images": 2298,
+    "pixel_exact_incoming_images": 0,
+    "near_candidate_incoming_images": 464,
+    "any_match_incoming_images": 2340,
+    "pairs_by_kind": {
+      "exact": 2300,
+      "near_candidate": 610
+    }
+  },
+  "within_incoming_pairs_by_kind": {
+    "near_candidate": 1655,
+    "exact": 317,
+    "pixel_exact": 2
+  },
+  "near_duplicate_algorithm": "64-bit grayscale dHash, horizontal-flip invariant",
+  "near_duplicate_hamming_threshold": 3,
+  "duplicate_pairs": 4884,
+  "candidate_label_counts": {
+    "Cataract": 1181,
+    "Conjunctivitis": 357,
+    "Eyelid": 525,
+    "Normal": 1370,
+    "Uveitis": 585
+  },
+  "quality_counts": {
+    "pending": 4018
+  },
+  "review_complete_images": 0,
+  "training_ready": false,
+  "status": "review_required",
+  "limitations": [
+    "Clinical fields are supplied by the reviewer, not certified by this tool.",
+    "dHash matches are candidates; absence does not establish patient independence.",
+    "No splits are assigned. Cohort design and source-confounding review remain required."
+  ]
+}

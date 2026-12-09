@@ -1,0 +1,13 @@
+source,label,images,min_width,max_width,median_width,median_height,under_100px,median_brightness,median_edge_energy
+conjunctivitis,Normal,986,140,736,275.0,195.0,0,140.697,301.703
+conjunctivitis,UnspecifiedAbnormal,371,165,1280,800.0,543.0,0,138.879,217.547
+mobile,Cataract,1181,64,6622,474.0,326.0,23,136.832,201.024
+mobile,Conjunctivitis,357,117,741,349.0,252.0,0,133.301,149.584
+mobile,Eyelid,525,61,351,197.0,162.0,96,142.751,161.85
+mobile,Normal,1370,41,5739,113.0,78.0,716,134.4685,134.2715
+mobile,Uveitis,585,69,640,640.0,640.0,27,131.426,244.533
+primary,Cataract,544,64,2657,256.0,189.0,23,131.9225,164.811
+primary,Conjunctivitis,357,117,741,349.0,252.0,0,133.301,149.584
+primary,Eyelid,525,61,351,197.0,162.0,96,142.751,161.85
+primary,Normal,649,41,89,56.0,56.0,649,134.475,78.753
+primary,Uveitis,223,69,612,265.0,193.0,27,137.915,203.741

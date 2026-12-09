@@ -35,10 +35,13 @@ This log records key architectural, data, modeling, frontend, and handover decis
 - **Constraint:** Personal sessions must explicitly show `"No screening result"` and never simulate AI diagnosis or clinical triage until safety gates and backend validation exist.
 
 ## DEC-007: Phase 4.1 Stabilization Branch Before `origin/main` Merge `[VERIFIED]`
-- **Date:** 2026-12-04 | **Status:** Active (`stabilize/phase-4.1-repo-handover`)
+- **Date:** 2026-12-04 | **Status:** Completed (`stabilize/phase-4.1-repo-handover` at `33d05e1`)
 - **Decision:** Branch `stabilize/phase-4.1-repo-handover` from local `main` (`b976e3d`) to preserve local PWA commits (`75fcd2c..b976e3d`) and uncommitted Phase 4 ML baseline files separately from `origin/main` (`992ab9b`, PR #1 `docs/healthy-eye-data-audit`), rather than force-pushing or discarding either stream.
-- **Next Action:** Reconcile both streams cleanly via a dedicated merge/integration step ([ENGINEERING_HANDOVER.md](ENGINEERING_HANDOVER.md)).
 
 ## DEC-008: Risk Assessment Must Never Depend Solely on Classifier Probabilities `[REPORTED]`
 - **Date:** 2026-12-04 | **Status:** Architectural Principle for Phase 5–6
 - **Decision:** Future triage (`GREEN`, `YELLOW`, `RED`, `UNABLE TO ASSESS`) must combine deterministic red-flag symptom escalation (e.g., sudden vision loss, severe pain, eye injury), image quality/ROI eligibility gates, uncertainty/OOD abstention, and calibrated model predictions—never raw softmax class probabilities alone.
+
+## DEC-009: Phase 4.2 Repository Integration (`integrate/phase-4.1-and-public-data`) `[VERIFIED]`
+- **Date:** 2026-12-09 | **Status:** Active (PR targeting `main`)
+- **Decision:** Merge `origin/main` (`992ab9b`, PR #1 `docs/healthy-eye-data-audit`) with `stabilize/phase-4.1-repo-handover` (`33d05e1`) on `integrate/phase-4.1-and-public-data`, keeping both the Phase 4 ML baseline + PWA and the `v1` public-data acquisition/overlap-audit pipeline intact (`37/37` unit tests passing), without materializing `data/public_*` binaries into Git or overwriting local Phase 4 splits (`data/{train,val,test}`).
