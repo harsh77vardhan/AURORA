@@ -166,8 +166,18 @@ def cluster_near_duplicates(df: pd.DataFrame, threshold: int = NEAR_DUP_HAMMING_
     mhashes = df["mirror_dhash"].tolist()
     for i in range(n):
         hi = dhashes[i]
+        mi = mhashes[i]
         for j in range(i + 1, n):
-            if min(hamming_distance(hi, dhashes[j]), hamming_distance(hi, mhashes[j])) <= threshold:
+            hj = dhashes[j]
+            mj = mhashes[j]
+            if (
+                min(
+                    hamming_distance(hi, hj),
+                    hamming_distance(hi, mj),
+                    hamming_distance(mi, hj),
+                )
+                <= threshold
+            ):
                 union(i, j)
 
     comps: dict[int, list[int]] = defaultdict(list)
