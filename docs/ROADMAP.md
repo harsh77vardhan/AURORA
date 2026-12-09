@@ -6,15 +6,16 @@ This roadmap sequences work from the **Phase 4.2 integrated repository** (`integ
 
 ---
 
-## Phase 4.1 & 4.2 (Completed on Integration Branch): Stabilization & Reconciliation
+## Phase 4.1–4.3 (Current): Stabilization, Integration & Engineering Reliability
 
-- **Status:** Completed on `integrate/phase-4.1-and-public-data` (pending PR review & merge into `main`).
+- **Status:** PR #2 merged into `main` (`f7921e1`); engineering fixes, shortcut-bias investigation, and frontend safety spec on `fix/phase-4.3-engineering-reliability`.
 - **Completed Deliverables:**
-  1. Persistent project context & handover docs (`AGENTS.md`, `docs/{PROJECT_CONTEXT,CURRENT_STATUS,ROADMAP,ENGINEERING_HANDOVER,DECISION_LOG}.md`, README updates, `models/artifact_manifest.json`).
-  2. Cleanly merged `stabilize/phase-4.1-repo-handover` (`33d05e1`) and `origin/main` (`992ab9b`, PR #1 `docs/healthy-eye-data-audit`), preserving ML baseline, PWA, and `v1` public-data pipeline (`37/37` unit tests passing).
-- **Remaining Engineering Hygiene (Pre-Phase 5):**
-  1. Fix verified bugs (`torch.load(..., weights_only=True)`, `best_epoch` resume bug, `num_classes` validation, symmetric `mirror_dhash` check in `prepare_dataset.py`, dataset-independent guard in `test_preprocessing.py`).
-  2. Install dev tools (`requirements-dev.txt`) so `pytest` + `ruff` run cleanly in local/CI checks.
+  1. Persistent project context & handover docs (`AGENTS.md`, `docs/{PROJECT_CONTEXT,CURRENT_STATUS,ROADMAP,ENGINEERING_HANDOVER,DECISION_LOG,DATASET_BIAS_REPORT,FRONTEND_SAFETY_SPEC}.md`, `models/artifact_manifest.json`).
+  2. Cleanly merged `stabilize/phase-4.1-repo-handover` (`33d05e1`) and `origin/main` (`992ab9b`, PR #1 `docs/healthy-eye-data-audit`).
+  3. Fixed verified bugs (`torch.load(..., weights_only=True)`, `best_epoch` resume, `num_classes`/`class_names` validation, explicit `--checkpoint` failure in `predict.py`, symmetric `mirror_dhash` in `prepare_dataset.py`, fresh-clone synthetic fixtures in `test_preprocessing.py`) with regression tests.
+  4. Quantified non-medical metadata/shortcut bias (`docs/DATASET_BIAS_REPORT.md`, `reports/bias_audit/shortcut_bias_metrics.json`).
+- **Remaining Engineering Hygiene:**
+  1. Install dev tools (`requirements-dev.txt`) in `.venv`/CI so `pytest` + `ruff` run cleanly.
 
 ---
 

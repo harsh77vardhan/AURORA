@@ -1,6 +1,6 @@
 # AGENTS.md — Contributor & AI Agent Guide for AURORA
 
-**Active Branch:** `integrate/phase-4.1-and-public-data` (integrating `stabilize/phase-4.1-repo-handover` at `33d05e1` with `origin/main` at `992ab9b`)  
+**Active Branch:** `fix/phase-4.3-engineering-reliability` (branched from merged `main` at `f7921e1`)  
 **Status:** Integrated research prototype — **NOT clinically validated, NOT a diagnostic medical device.**
 
 Read this file before modifying code, running experiments, or making claims about AURORA's capabilities.
@@ -60,8 +60,8 @@ Read this file before modifying code, running experiments, or making claims abou
 
 `[VERIFIED]` Keep these verified bugs in mind when touching related files (details in [docs/CURRENT_STATUS.md](docs/CURRENT_STATUS.md) and [docs/ENGINEERING_HANDOVER.md](docs/ENGINEERING_HANDOVER.md)):
 
-1. **Unsafe `torch.load`:** `src/aurora/models/inference.py:25` and `src/aurora/models/trainer.py:345` call `torch.load(...)` without `weights_only=True`.
-2. **Resume & Config Bugs in Trainer:** `train_baseline()` hardcodes `best_epoch = 1` on checkpoint resume (`src/aurora/models/trainer.py:341`) and does not assert `cfg.model.num_classes == len(class_to_idx)`.
-3. **Asymmetric Hash Check:** `cluster_near_duplicates` in `scripts/prepare_dataset.py:167-171` compares `dhashes[i]` against `dhashes[j]` and `mhashes[j]`, omitting `mhashes[i]` symmetry.
-4. **Report Parameter Clarification:** `docs/model_baseline_report.md` refers to a "frozen backbone" with `1,236,485` trainable parameters (`29.38%`), which needs clarification: `features` is frozen, while `classifier[0]` (`Linear(960, 1280)`, `1,230,080` params) and `classifier[1]` (`Hardswish()`) remained **trainable** alongside `classifier[2]` and `classifier[3]` (`Linear(1280, 5)`, `6,405` params).
-5. **Frontend Demo Safety Gaps:** Personal eye checks in `frontend/` always return `"No screening result"` and `"Local eye clinic"`, do **not** escalate red-flag symptoms (sudden vision loss, severe pain, eye injury), do **not** support `"UNABLE TO ASSESS"`, and link urgent-care guidance to UK NHS (`nhs.uk`).
+1. **Safe Checkpoint Deserialization (`[FIXED]` in Phase 4.3):** `src/aurora/models/inference.py` and `src/aurora/models/trainer.py` now enforce `torch.load(..., weights_only=True)` without unsafe fallback.
+2. **Trainer Resume & Config Validation (`[FIXED]` in Phase 4.3):** `train_baseline()` now persists/restores `best_epoch` across `resume_from`, validates `cfg.model.num_classes` and `cfg.model.class_names` against `class_to_idx`, and `scripts/predict.py` fails cleanly on missing explicit `--checkpoint`.
+3. **Symmetric Hash Check (`[FIXED]` in Phase 4.3):** `cluster_near_duplicates` in `scripts/prepare_dataset.py` now compares both `dhashes[i]` and `mhashes[i]` symmetrically.
+4. **Report Parameter Clarification:** `docs/model_baseline_report.md` clarifies that `features` is frozen (`2,971,952` params) while `classifier[0]` (`Linear(960, 1280)`, `1,230,080` params) and `classifier[1]` (`Hardswish()`) remained **trainable** alongside `classifier[2]` and `classifier[3]` (`Linear(1280, 5)`, `6,405` params).
+5. **Frontend Demo Safety Gaps:** Personal eye checks in `frontend/` always return `"No screening result"` and `"Local eye clinic"`, do **not** escalate red-flag symptoms (sudden vision loss, severe pain, eye injury), do **not** support `"UNABLE TO ASSESS"`, and link urgent-care guidance to UK NHS (`nhs.uk`). See the clinician-reviewable draft in [docs/FRONTEND_SAFETY_SPEC.md](docs/FRONTEND_SAFETY_SPEC.md) (not yet implemented; reserved for a separate frontend branch/PR).
