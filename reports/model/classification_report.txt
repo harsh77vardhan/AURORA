@@ -1,0 +1,17 @@
+Evaluation Split: test
+Samples: 283
+Accuracy: 0.8551
+Macro F1: 0.8210
+ROC-AUC (Macro OvR): 0.9712
+
+                precision    recall  f1-score   support
+
+      Cataract     0.8913    0.7736    0.8283        53
+Conjunctivitis     0.9500    0.8085    0.8736        47
+        Eyelid     0.7353    0.8621    0.7937        58
+        Normal     0.9314    0.9794    0.9548        97
+       Uveitis     0.6667    0.6429    0.6545        28
+
+      accuracy                         0.8551       283
+     macro avg     0.8349    0.8133    0.8210       283
+  weighted avg     0.8606    0.8551    0.8549       283

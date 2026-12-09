@@ -1,0 +1,60 @@
+# Training configuration for AURORA baseline anterior eye classifier
+
+experiment:
+  name: "aurora_mobilenet_v3_large_baseline"
+  dataset_config: "configs/dataset_config.yaml"
+  preprocessing_config: "configs/preprocessing_config.yaml"
+  dataset_metadata: "data/processed/metadata/split_summary.json"
+  dataset_version: "odir_excluded_eye_diseases_clean_v1"
+  experiments_dir: "experiments"
+
+model:
+  architecture: "mobilenet_v3_large"  # Priority: mobilenet_v3_large -> efficientnet_b0 -> resnet18
+  pretrained: true
+  freeze_backbone: true
+  num_classes: 5
+  class_names:
+    - "Cataract"
+    - "Conjunctivitis"
+    - "Eyelid"
+    - "Normal"
+    - "Uveitis"
+  dropout: 0.2
+
+training:
+  epochs: 2
+  batch_size: 32
+  num_workers: 0
+  learning_rate: 0.001
+  weight_decay: 0.0001
+  optimizer: "AdamW"
+  scheduler:
+    name: "CosineAnnealingLR"  # Supported: CosineAnnealingLR, ReduceLROnPlateau
+    t_max: 2
+    eta_min: 0.00001
+    factor: 0.5
+    patience: 1
+  loss:
+    name: "CrossEntropyLoss"
+    label_smoothing: 0.0
+  early_stopping:
+    enabled: true
+    monitor: "val_loss"  # Supported: val_loss, val_macro_f1
+    patience: 3
+    min_delta: 0.0001
+  random_seed: 42
+  deterministic: true
+  device: "auto"  # "auto" resolves to "cuda" if available else "cpu"
+  logging_frequency: 10
+  resume_from: null
+
+checkpoints:
+  checkpoint_dir: "models/checkpoints"
+  trained_dir: "models/trained"
+  best_filename: "best_model.pt"
+  last_filename: "last_model.pt"
+  export_filename: "aurora_mobilenet_v3_large_baseline.pt"
+
+evaluation:
+  reports_dir: "reports/model"
+  eval_split: "test"

@@ -47,7 +47,19 @@ To bridge this domain gap, AURORA adopts **Eye Diseases Classification** (`orvil
    guidance on seeking professional ophthalmic care.
 ```
 
-> **Disclaimer:** AURORA is a screening and decision-support research project, not a medical diagnostic device.
+> **Important Research & Safety Disclaimer:** AURORA is a non-diagnostic screening and referral-support research project—**NOT clinically validated** and **NOT a replacement for an ophthalmologist**. There is currently **no backend service** (`backend/` is an empty placeholder) and **no ML integration in the frontend**. Internal Phase 4 test accuracy (`85.51%`, `n=283`) reflects a 2-epoch CPU verification run on cleaned web images and is **not** diagnostic accuracy or clinical reliability.
+
+## Persistent Project Documentation
+
+Start with these Phase 4.1 handover documents before running experiments or extending the system:
+
+- [AGENTS.md](AGENTS.md) — Contributor & AI agent rules, hardware constraints, branch divergence, and known bugs
+- [docs/PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md) — Mission, target user journey, dataset provenance, and domain limitations
+- [docs/CURRENT_STATUS.md](docs/CURRENT_STATUS.md) — Evidence-tagged status of git branches, ML baseline, frontend, backend, and bugs
+- [docs/ROADMAP.md](docs/ROADMAP.md) — Phased plan from Phase 4.1 stabilization through Phase 5–7 hardening
+- [docs/ENGINEERING_HANDOVER.md](docs/ENGINEERING_HANDOVER.md) — Environment setup, verified CLI commands, git merge guide, and bug backlog
+- [docs/DECISION_LOG.md](docs/DECISION_LOG.md) — Key decisions and documented corrections
+- [context.md](context.md) — Concise repository handoff summary
 
 ## Project Structure
 
@@ -68,17 +80,27 @@ AURORA/
 └── logs/               # Runtime and training logs
 ```
 
+## Try the hackathon demo
+
+The [Aurora PWA](frontend/README.md) includes an English and Hindi symptom flow, offline question audio, local photo capture, an on-screen report, and three fictional screening examples. **Demo limitations:** it has **zero ML or backend connection**; photo checks only verify `<=10 MB`, JPEG/PNG/WebP signatures, `image.decode()`, and a manual user checkbox; personal sessions always display `"No screening result"` and `"Local eye clinic"`, do **not** escalate red-flag symptoms (e.g., sudden vision loss, strong pain, eye injury) or support `"UNABLE TO ASSESS"`, and link urgent-care guidance to UK NHS (`nhs.uk`). Run it from the repository root:
+
+```bash
+python3 -m http.server 4173 --bind 127.0.0.1 --directory frontend
+```
+
+Open [http://127.0.0.1:4173](http://127.0.0.1:4173) and select **Start eye check** or **Explore sample results**. Read [context.md](context.md) and [docs/CURRENT_STATUS.md](docs/CURRENT_STATUS.md) for the project handoff, dependencies, and next steps.
+
 ## Public Data Pipeline (research preparation)
 
-Public-data acquisition, representation, EDA, deduplication, splitting and CPU batch verification are implemented.
+Public-data acquisition, representation, EDA, deduplication, splitting, and CPU batch verification are implemented in `src/aurora/public_data/` (manifests/reports are committed under `reports/public_data/v1/`; raw archives and prepared PNGs are excluded from Git and materialized on demand).
 
 ```bash
 python -m pip install -r requirements-data.txt
 python scripts/run_public_data_pipeline.py --report reports/public_data/reproduced
 ```
 
-- [Pipeline guide](docs/public_data_pipeline.md): sources, reproducibility, schemas and limitations.
-- [Generated EDA](reports/public_data/v1/README.md): actual source/class distributions and plots.
+- [Pipeline guide](docs/public_data_pipeline.md): sources, reproducibility, schemas, and limitations.
+- [Generated EDA](reports/public_data/v1/README.md): actual source/class distributions (`2,951` canonical images) and plots.
 - [Data card](docs/public_data_card.md): what the research dataset represents and where it falls short.
 - [Public preprocessing config](configs/public_preprocessing_config.yaml): integration with the existing PyTorch DataLoaders.
 
@@ -88,15 +110,16 @@ The pipeline uses pinned public archives and upstream research labels. No privat
 
 ### 1. Environment Setup
 
-Create and activate a Python virtual environment, then install dependencies:
+Create and activate a Python virtual environment, then install dependencies and the editable `aurora` package (`pip install -e .` is required so `scripts/*.py` can import `aurora` without `PYTHONPATH=src`):
 
 ```bash
 python -m venv .venv
-source .venv/bin/activate
+source .venv/bin/activate        # Fish shell: source .venv/bin/activate.fish
 pip install -r requirements.txt
+pip install -e .
 ```
 
-For development tools (testing, linting, formatting):
+For development tools (testing, linting, formatting — note `pytest` and `ruff` are not installed in `.venv` by default):
 
 ```bash
 pip install -r requirements-dev.txt
@@ -126,6 +149,21 @@ Download the **baseline retinal dataset (ODIR-5K)** into `data/raw/odir-5k/`:
 
 ```bash
 python scripts/download_datasets.py
+```
+
+### 4. Baseline Model Training, Evaluation & Inference (Phase 4 Research Only)
+
+> **Confounding & Compute Warning:** On this branch, `100%` (`649/649`) of `Normal` images in `orvile/eye-diseases-classification` are `41–89 px` square thumbnails (`mean 56.2×56.2 px`) vs. `201.6–351.6 px` average width for pathological classes, creating a severe upscaling-blur shortcut. Internal test accuracy (`85.51%`, `n=283`) is **not** diagnostic accuracy or clinical reliability. Run substantial multi-epoch or unfrozen training on **Google Colab or Kaggle GPU**, not prolonged local CPU runs.
+
+```bash
+# Train the Phase 4 MobileNetV3-Large baseline (use --max-batches 2 for a quick CPU smoke test)
+python scripts/train_baseline.py --config configs/training_config.yaml
+
+# Evaluate a saved checkpoint on the test or val split
+python scripts/evaluate_model.py --checkpoint models/checkpoints/best_model.pt --split test
+
+# Run experimental single-image inference (uncalibrated probabilities; research use only)
+python scripts/predict.py path/to/eye_image.jpg --checkpoint models/checkpoints/best_model.pt
 ```
 
 ## License

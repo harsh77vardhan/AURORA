@@ -1,0 +1,138 @@
+{
+  "num_samples": 283,
+  "class_names": [
+    "Cataract",
+    "Conjunctivitis",
+    "Eyelid",
+    "Normal",
+    "Uveitis"
+  ],
+  "accuracy": 0.8551,
+  "macro_precision": 0.8349,
+  "macro_recall": 0.8133,
+  "macro_f1": 0.821,
+  "weighted_precision": 0.8606,
+  "weighted_recall": 0.8551,
+  "weighted_f1": 0.8549,
+  "roc_auc_macro_ovr": 0.9712,
+  "per_class": {
+    "Cataract": {
+      "precision": 0.8913,
+      "recall": 0.7736,
+      "f1": 0.8283,
+      "support": 53,
+      "roc_auc_ovr": 0.9824
+    },
+    "Conjunctivitis": {
+      "precision": 0.95,
+      "recall": 0.8085,
+      "f1": 0.8736,
+      "support": 47,
+      "roc_auc_ovr": 0.9791
+    },
+    "Eyelid": {
+      "precision": 0.7353,
+      "recall": 0.8621,
+      "f1": 0.7937,
+      "support": 58,
+      "roc_auc_ovr": 0.9567
+    },
+    "Normal": {
+      "precision": 0.9314,
+      "recall": 0.9794,
+      "f1": 0.9548,
+      "support": 97,
+      "roc_auc_ovr": 0.9956
+    },
+    "Uveitis": {
+      "precision": 0.6667,
+      "recall": 0.6429,
+      "f1": 0.6545,
+      "support": 28,
+      "roc_auc_ovr": 0.9424
+    }
+  },
+  "confusion_matrix": [
+    [
+      41,
+      0,
+      7,
+      1,
+      4
+    ],
+    [
+      0,
+      38,
+      5,
+      0,
+      4
+    ],
+    [
+      1,
+      1,
+      50,
+      5,
+      1
+    ],
+    [
+      2,
+      0,
+      0,
+      95,
+      0
+    ],
+    [
+      2,
+      1,
+      6,
+      1,
+      18
+    ]
+  ],
+  "classification_report_dict": {
+    "Cataract": {
+      "precision": 0.8913043478260869,
+      "recall": 0.7735849056603774,
+      "f1-score": 0.8282828282828283,
+      "support": 53.0
+    },
+    "Conjunctivitis": {
+      "precision": 0.95,
+      "recall": 0.8085106382978723,
+      "f1-score": 0.8735632183908046,
+      "support": 47.0
+    },
+    "Eyelid": {
+      "precision": 0.7352941176470589,
+      "recall": 0.8620689655172413,
+      "f1-score": 0.7936507936507936,
+      "support": 58.0
+    },
+    "Normal": {
+      "precision": 0.9313725490196079,
+      "recall": 0.979381443298969,
+      "f1-score": 0.9547738693467337,
+      "support": 97.0
+    },
+    "Uveitis": {
+      "precision": 0.6666666666666666,
+      "recall": 0.6428571428571429,
+      "f1-score": 0.6545454545454545,
+      "support": 28.0
+    },
+    "accuracy": 0.8551236749116607,
+    "macro avg": {
+      "precision": 0.8349275362318842,
+      "recall": 0.8132806191263207,
+      "f1-score": 0.820963232843323,
+      "support": 283.0
+    },
+    "weighted avg": {
+      "precision": 0.8605865483388009,
+      "recall": 0.8551236749116607,
+      "f1-score": 0.8548711846254757,
+      "support": 283.0
+    }
+  },
+  "eval_split": "test"
+}
