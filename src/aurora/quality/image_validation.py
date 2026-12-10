@@ -6,6 +6,11 @@ from PIL import Image, ImageOps
 
 def decode_image(path, config):
     """Bound encoded bytes and raster dimensions before loading pixels."""
+    return decode_image_payload(read_image_payload(path, config), config)
+
+
+def read_image_payload(path, config):
+    """Read a local image without exceeding the encoded byte budget."""
     payload = bytearray()
     with Path(path).open("rb") as file:
         while len(payload) <= config.max_bytes:
@@ -14,6 +19,11 @@ def decode_image(path, config):
             if not chunk:
                 break
             payload.extend(chunk)
+    return payload
+
+
+def decode_image_payload(payload, config):
+    """Decode the same bounded image bytes a caller can check for provenance."""
     if not payload or len(payload) > config.max_bytes:
         raise ValueError("invalid_file_size")
 
