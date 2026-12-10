@@ -9,6 +9,8 @@ This directory contains project documentation, handover guides, technical report
 - `ROADMAP.md`: Phased roadmap from Phase 4.1/4.2 stabilization and integration through Phase 5–7 hardening and validation.
 - `ENGINEERING_HANDOVER.md`: Day-one environment setup, verified CLI commands, `v1` public-data materialization notes, and bug backlog.
 - `DECISION_LOG.md`: Chronological record of project decisions and documented report corrections.
+- `DATASET_BIAS_REPORT.md`: Phase 4.3 non-medical metadata/shortcut-bias investigation across baseline, `v1`, high-res, and resolution-balanced splits.
+- `FRONTEND_SAFETY_SPEC.md`: Clinician-reviewable draft safety specification for urgent-symptom escalation and `UNABLE TO ASSESS` outcomes.
 
 ## Technical Reports & Decisions
 

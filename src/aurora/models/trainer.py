@@ -219,6 +219,7 @@ def _save_checkpoint(
     optimizer: AdamW,
     scheduler: CosineAnnealingLR | ReduceLROnPlateau,
     best_metric: float,
+    best_epoch: int,
     class_to_idx: dict[str, int],
     architecture: str,
     cfg: TrainingConfig,
@@ -227,6 +228,7 @@ def _save_checkpoint(
     path.parent.mkdir(parents=True, exist_ok=True)
     payload = {
         "epoch": epoch,
+        "best_epoch": best_epoch,
         "architecture": architecture,
         "num_classes": cfg.model.num_classes,
         "dropout": cfg.model.dropout,
@@ -241,6 +243,34 @@ def _save_checkpoint(
         "history": history,
     }
     torch.save(payload, path)
+
+
+def _infer_best_epoch(
+    ckpt: dict[str, Any],
+    history: list[dict[str, Any]],
+    early_stopping: EarlyStopping,
+) -> int:
+    """Restore ``best_epoch`` from checkpoint or infer it from legacy history."""
+    if ckpt.get("best_epoch") is not None:
+        return int(ckpt["best_epoch"])
+
+    if history:
+        best_entries = [entry for entry in history if entry.get("is_best") and entry.get("epoch") is not None]
+        if best_entries:
+            return int(best_entries[-1]["epoch"])
+
+        monitor_key = early_stopping.monitor
+        metric_entries = [
+            entry
+            for entry in history
+            if entry.get("epoch") is not None and entry.get(monitor_key) is not None
+        ]
+        if metric_entries:
+            selector = max if early_stopping.mode == "max" else min
+            best_entry = selector(metric_entries, key=lambda entry: float(entry[monitor_key]))
+            return int(best_entry["epoch"])
+
+    return int(ckpt.get("epoch", 1))
 
 
 def _save_experiment_tracking(
@@ -314,12 +344,32 @@ def train_baseline(
     set_deterministic_seed(cfg.training.random_seed, cfg.training.deterministic)
     device = resolve_device(cfg.training.device)
 
+    if not class_to_idx:
+        raise ValueError("class_to_idx must not be empty.")
     idx_to_class = {idx: name for name, idx in class_to_idx.items()}
+    if len(idx_to_class) != len(class_to_idx) or set(idx_to_class.keys()) != set(range(len(class_to_idx))):
+        raise ValueError(
+            f"class_to_idx must map class names to contiguous indices 0..N-1, got {class_to_idx}."
+        )
     ordered_class_names = tuple(idx_to_class[i] for i in range(len(idx_to_class)))
+
+    if cfg.model.num_classes != len(ordered_class_names):
+        raise ValueError(
+            f"Config num_classes ({cfg.model.num_classes}) does not match "
+            f"dataset class_to_idx count ({len(ordered_class_names)})."
+        )
+
+    if cfg.model.class_names:
+        cfg_class_names = tuple(cfg.model.class_names)
+        if len(cfg_class_names) != len(ordered_class_names) or cfg_class_names != ordered_class_names:
+            raise ValueError(
+                f"Config class_names {cfg_class_names} does not match "
+                f"dataset ordered_class_names {ordered_class_names}."
+            )
 
     model, resolved_arch = build_model(
         architecture=cfg.model.architecture,
-        num_classes=len(ordered_class_names),
+        num_classes=cfg.model.num_classes,
         pretrained=cfg.model.pretrained,
         freeze_backbone=cfg.model.freeze_backbone,
         dropout=cfg.model.dropout,
@@ -342,14 +392,20 @@ def train_baseline(
     history: list[dict[str, Any]] = []
 
     if cfg.training.resume_from is not None and cfg.training.resume_from.exists():
-        ckpt = torch.load(cfg.training.resume_from, map_location=device)
+        ckpt = torch.load(cfg.training.resume_from, map_location=device, weights_only=True)
         model.load_state_dict(ckpt["model_state_dict"])
         optimizer.load_state_dict(ckpt["optimizer_state_dict"])
         scheduler.load_state_dict(ckpt["scheduler_state_dict"])
         start_epoch = int(ckpt["epoch"]) + 1
         history = list(ckpt.get("history", []))
         early_stopping.best_score = ckpt.get("best_metric")
-        logger.info("Resumed training from '%s' at epoch %d.", cfg.training.resume_from, start_epoch)
+        best_epoch = _infer_best_epoch(ckpt, history, early_stopping)
+        logger.info(
+            "Resumed training from '%s' at epoch %d (best_epoch=%d).",
+            cfg.training.resume_from,
+            start_epoch,
+            best_epoch,
+        )
 
     best_ckpt_path = cfg.checkpoints.checkpoint_dir / cfg.checkpoints.best_filename
     last_ckpt_path = cfg.checkpoints.checkpoint_dir / cfg.checkpoints.last_filename
@@ -428,6 +484,9 @@ def train_baseline(
             is_best,
         )
 
+        if is_best:
+            best_epoch = epoch
+
         best_score = float(early_stopping.best_score if early_stopping.best_score is not None else monitored_val)
         _save_checkpoint(
             last_ckpt_path,
@@ -436,13 +495,13 @@ def train_baseline(
             optimizer,
             scheduler,
             best_score,
+            best_epoch,
             class_to_idx,
             resolved_arch,
             cfg,
             history,
         )
         if is_best:
-            best_epoch = epoch
             _save_checkpoint(
                 best_ckpt_path,
                 epoch,
@@ -450,6 +509,7 @@ def train_baseline(
                 optimizer,
                 scheduler,
                 best_score,
+                best_epoch,
                 class_to_idx,
                 resolved_arch,
                 cfg,
