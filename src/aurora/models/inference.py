@@ -22,7 +22,7 @@ def load_checkpoint_for_inference(
         raise FileNotFoundError(f"Checkpoint not found: {ckpt_path}")
 
     resolved_device = torch.device(device)
-    payload = torch.load(ckpt_path, map_location=resolved_device)
+    payload = torch.load(ckpt_path, map_location=resolved_device, weights_only=True)
 
     architecture = str(payload["architecture"])
     num_classes = int(payload["num_classes"])

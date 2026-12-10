@@ -19,6 +19,7 @@ from PIL import UnidentifiedImageError
 
 from aurora.data import build_eval_transforms, load_preprocessing_config
 from aurora.models import (
+    TrainingConfig,
     load_checkpoint_for_inference,
     load_training_config,
     predict_image,
@@ -78,6 +79,24 @@ def format_prediction_output(result: dict[str, object]) -> str:
     return "\n".join(lines)
 
 
+def resolve_checkpoint_path(explicit_checkpoint: Path | None, train_cfg: TrainingConfig) -> Path:
+    """Resolve checkpoint path; never silently fall back when ``--checkpoint`` is explicit."""
+    if explicit_checkpoint is not None:
+        if not explicit_checkpoint.exists():
+            raise FileNotFoundError(f"Explicit checkpoint not found: '{explicit_checkpoint}'")
+        return explicit_checkpoint
+
+    checkpoint_path = train_cfg.checkpoints.checkpoint_dir / train_cfg.checkpoints.best_filename
+    if not checkpoint_path.exists():
+        checkpoint_path = DEFAULT_CHECKPOINT_PATH
+    if not checkpoint_path.exists():
+        raise FileNotFoundError(
+            f"Model checkpoint not found: '{checkpoint_path}'. "
+            "Train a model first or pass --checkpoint."
+        )
+    return checkpoint_path
+
+
 def main() -> int:
     """Validate inputs, run inference, and print formatted output."""
     args = parse_args()
@@ -93,21 +112,9 @@ def main() -> int:
     try:
         train_cfg = load_training_config(args.config)
         prep_cfg = load_preprocessing_config(train_cfg.experiment.preprocessing_config)
+        checkpoint_path = resolve_checkpoint_path(args.checkpoint, train_cfg)
     except FileNotFoundError as exc:
         print(f"Error: {exc}", file=sys.stderr)
-        return 1
-
-    checkpoint_path = args.checkpoint or (
-        train_cfg.checkpoints.checkpoint_dir / train_cfg.checkpoints.best_filename
-    )
-    if not checkpoint_path.exists():
-        checkpoint_path = DEFAULT_CHECKPOINT_PATH
-    if not checkpoint_path.exists():
-        print(
-            f"Error: Model checkpoint not found: '{checkpoint_path}'. "
-            "Train a model first or pass --checkpoint.",
-            file=sys.stderr,
-        )
         return 1
 
     device = resolve_device(train_cfg.training.device)

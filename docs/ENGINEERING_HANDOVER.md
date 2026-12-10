@@ -76,25 +76,25 @@ python scripts/run_public_data_pipeline.py --report reports/public_data/reproduc
 python scripts/verify_overlap_audits.py
 ```
 
-### 2.5 Tests
+### 2.5 Tests & Shortcut-Bias Audit
 ```bash
-# Runs all 37 tests across models, preprocessing, intake audit, and public-data pipeline
+# Runs all 47 tests across models, preprocessing, intake audit, public-data pipeline, and shortcut bias
 python -m unittest discover -s tests -v
 
-# Dataset-independent tests (run without local data/train|val|test)
-python -m unittest tests/test_models.py tests/test_intake_audit.py tests/test_public_data_pipeline.py -v
+# Dataset-independent tests (run without local data/train|val|test; local integration test auto-skips)
+python -m unittest tests/test_models.py tests/test_preprocessing.py tests/test_intake_audit.py tests/test_public_data_pipeline.py tests/test_shortcut_bias.py -v
+
+# Run CPU-only metadata/shortcut-bias audit (evaluates on val only)
+python scripts/run_shortcut_bias_audit.py
 ```
 
 ---
 
 ## 3. Git Branch Integration Status `[VERIFIED]`
 
-- `integrate/phase-4.1-and-public-data` merges `stabilize/phase-4.1-repo-handover` (`33d05e1`) with `origin/main` (`992ab9b`, PR #1 `docs/healthy-eye-data-audit`).
-- Both streams are now unified:
-  - Phase 4 `MobileNetV3-Large` baseline (`src/aurora/models/`, `models/artifact_manifest.json`, `reports/model/`)
-  - Bilingual offline PWA (`frontend/`)
-  - `v1` public-data & overlap-audit pipeline (`src/aurora/public_data/`, `configs/{public_data,data_sources}.json`, `configs/public_preprocessing_config.yaml`, `reports/public_data/v1/`, `reports/overlap_audit/v1/`)
-- **Note on public-data binaries:** `reports/public_data/v1/` manifests and charts are tracked in Git, while `data/public_archives/`, `data/public_raw/`, and `data/public_prepared/` are gitignored and **not** present locally until `scripts/run_public_data_pipeline.py` is run.
+- `main` (`f7921e1`, PR #2) unified `stabilize/phase-4.1-repo-handover` (`33d05e1`) with `origin/main` (`992ab9b`, PR #1 `docs/healthy-eye-data-audit`).
+- `fix/phase-4.3-engineering-reliability` (branched from `f7921e1`) adds Phase 4.3 reliability fixes, regression tests, shortcut-bias investigation, and [FRONTEND_SAFETY_SPEC.md](FRONTEND_SAFETY_SPEC.md).
+- **Note on public-data binaries:** `reports/public_data/v1/` manifests and charts are tracked in Git; `data/public_archives/`, `data/public_raw/`, and `data/public_prepared/v1/` (`2,951` PNGs) are gitignored and have been materialized and verified locally.
 
 ---
 

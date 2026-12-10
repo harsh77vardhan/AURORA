@@ -1,0 +1,864 @@
+{
+  "random_state": 42,
+  "features": {
+    "numeric": [
+      "width",
+      "height",
+      "aspect_ratio",
+      "min_side",
+      "max_side",
+      "size_bytes",
+      "bytes_per_pixel",
+      "brightness",
+      "contrast",
+      "edge_energy"
+    ],
+    "categorical_optional": [
+      "source_id"
+    ]
+  },
+  "evaluation_policy": {
+    "test_split_touched": false,
+    "evaluation_split": "val_only",
+    "grouped_cv_split": "v1_train_only"
+  },
+  "regimes": {
+    "1_original_baseline_disk": {
+      "n_train": 1321,
+      "n_val": 283,
+      "include_source_id": false,
+      "train_class_counts": {
+        "Cataract": 245,
+        "Conjunctivitis": 220,
+        "Eyelid": 270,
+        "Normal": 455,
+        "Uveitis": 131
+      },
+      "val_class_counts": {
+        "Cataract": 53,
+        "Conjunctivitis": 47,
+        "Eyelid": 58,
+        "Normal": 97,
+        "Uveitis": 28
+      },
+      "train_binary_counts": {
+        "Abnormal": 866,
+        "Normal": 455
+      },
+      "val_binary_counts": {
+        "Abnormal": 186,
+        "Normal": 97
+      },
+      "tasks": {
+        "5_class": {
+          "majority_baseline": {
+            "accuracy": 0.3428,
+            "macro_f1": 0.1021
+          },
+          "logistic_regression": {
+            "accuracy": 0.7986,
+            "macro_f1": 0.6968
+          },
+          "decision_tree_depth4": {
+            "accuracy": 0.7668,
+            "macro_f1": 0.6696
+          },
+          "decision_tree_top_features": [
+            {
+              "feature": "max_side",
+              "importance": 0.5686
+            },
+            {
+              "feature": "size_bytes",
+              "importance": 0.2292
+            },
+            {
+              "feature": "contrast",
+              "importance": 0.0987
+            },
+            {
+              "feature": "bytes_per_pixel",
+              "importance": 0.0696
+            },
+            {
+              "feature": "edge_energy",
+              "importance": 0.0245
+            }
+          ]
+        },
+        "binary_normal_vs_abnormal": {
+          "majority_baseline": {
+            "accuracy": 0.6572,
+            "macro_f1": 0.3966
+          },
+          "logistic_regression": {
+            "accuracy": 1.0,
+            "macro_f1": 1.0,
+            "roc_auc": 1.0
+          },
+          "decision_tree_depth4": {
+            "accuracy": 1.0,
+            "macro_f1": 1.0,
+            "roc_auc": 1.0
+          },
+          "decision_tree_top_features": [
+            {
+              "feature": "max_side",
+              "importance": 0.9612
+            },
+            {
+              "feature": "bytes_per_pixel",
+              "importance": 0.0329
+            },
+            {
+              "feature": "edge_energy",
+              "importance": 0.0031
+            },
+            {
+              "feature": "width",
+              "importance": 0.0028
+            }
+          ]
+        }
+      }
+    },
+    "2a_v1_expanded_no_source": {
+      "n_train": 2067,
+      "n_val": 442,
+      "include_source_id": false,
+      "train_class_counts": {
+        "Cataract": 484,
+        "Conjunctivitis": 237,
+        "Eyelid": 301,
+        "Normal": 714,
+        "Uveitis": 331
+      },
+      "val_class_counts": {
+        "Cataract": 103,
+        "Conjunctivitis": 50,
+        "Eyelid": 65,
+        "Normal": 153,
+        "Uveitis": 71
+      },
+      "train_binary_counts": {
+        "Abnormal": 1353,
+        "Normal": 714
+      },
+      "val_binary_counts": {
+        "Abnormal": 289,
+        "Normal": 153
+      },
+      "tasks": {
+        "5_class": {
+          "majority_baseline": {
+            "accuracy": 0.3462,
+            "macro_f1": 0.1029
+          },
+          "logistic_regression": {
+            "accuracy": 0.6109,
+            "macro_f1": 0.5846
+          },
+          "decision_tree_depth4": {
+            "accuracy": 0.6629,
+            "macro_f1": 0.5929
+          },
+          "decision_tree_top_features": [
+            {
+              "feature": "max_side",
+              "importance": 0.6239
+            },
+            {
+              "feature": "size_bytes",
+              "importance": 0.2453
+            },
+            {
+              "feature": "contrast",
+              "importance": 0.0828
+            },
+            {
+              "feature": "bytes_per_pixel",
+              "importance": 0.0285
+            },
+            {
+              "feature": "edge_energy",
+              "importance": 0.0181
+            }
+          ]
+        },
+        "binary_normal_vs_abnormal": {
+          "majority_baseline": {
+            "accuracy": 0.6538,
+            "macro_f1": 0.3953
+          },
+          "logistic_regression": {
+            "accuracy": 0.8235,
+            "macro_f1": 0.7903,
+            "roc_auc": 0.8973
+          },
+          "decision_tree_depth4": {
+            "accuracy": 0.8733,
+            "macro_f1": 0.8525,
+            "roc_auc": 0.9512
+          },
+          "decision_tree_top_features": [
+            {
+              "feature": "max_side",
+              "importance": 0.734
+            },
+            {
+              "feature": "width",
+              "importance": 0.1734
+            },
+            {
+              "feature": "size_bytes",
+              "importance": 0.0399
+            },
+            {
+              "feature": "brightness",
+              "importance": 0.0219
+            },
+            {
+              "feature": "bytes_per_pixel",
+              "importance": 0.0206
+            }
+          ]
+        }
+      }
+    },
+    "2b_v1_expanded_with_source": {
+      "n_train": 2067,
+      "n_val": 442,
+      "include_source_id": true,
+      "train_class_counts": {
+        "Cataract": 484,
+        "Conjunctivitis": 237,
+        "Eyelid": 301,
+        "Normal": 714,
+        "Uveitis": 331
+      },
+      "val_class_counts": {
+        "Cataract": 103,
+        "Conjunctivitis": 50,
+        "Eyelid": 65,
+        "Normal": 153,
+        "Uveitis": 71
+      },
+      "train_binary_counts": {
+        "Abnormal": 1353,
+        "Normal": 714
+      },
+      "val_binary_counts": {
+        "Abnormal": 289,
+        "Normal": 153
+      },
+      "tasks": {
+        "5_class": {
+          "majority_baseline": {
+            "accuracy": 0.3462,
+            "macro_f1": 0.1029
+          },
+          "logistic_regression": {
+            "accuracy": 0.6109,
+            "macro_f1": 0.585
+          },
+          "decision_tree_depth4": {
+            "accuracy": 0.6629,
+            "macro_f1": 0.5929
+          },
+          "decision_tree_top_features": [
+            {
+              "feature": "max_side",
+              "importance": 0.5819
+            },
+            {
+              "feature": "size_bytes",
+              "importance": 0.2453
+            },
+            {
+              "feature": "contrast",
+              "importance": 0.0828
+            },
+            {
+              "feature": "width",
+              "importance": 0.042
+            },
+            {
+              "feature": "bytes_per_pixel",
+              "importance": 0.0285
+            }
+          ]
+        },
+        "binary_normal_vs_abnormal": {
+          "majority_baseline": {
+            "accuracy": 0.6538,
+            "macro_f1": 0.3953
+          },
+          "logistic_regression": {
+            "accuracy": 0.8235,
+            "macro_f1": 0.7903,
+            "roc_auc": 0.8974
+          },
+          "decision_tree_depth4": {
+            "accuracy": 0.8801,
+            "macro_f1": 0.8572,
+            "roc_auc": 0.9533
+          },
+          "decision_tree_top_features": [
+            {
+              "feature": "max_side",
+              "importance": 0.7348
+            },
+            {
+              "feature": "min_side",
+              "importance": 0.1839
+            },
+            {
+              "feature": "size_bytes",
+              "importance": 0.0399
+            },
+            {
+              "feature": "bytes_per_pixel",
+              "importance": 0.0206
+            },
+            {
+              "feature": "brightness",
+              "importance": 0.0129
+            }
+          ]
+        }
+      }
+    },
+    "3a_v1_high_res_224plus_no_source": {
+      "n_train": 989,
+      "n_val": 220,
+      "include_source_id": false,
+      "train_class_counts": {
+        "Cataract": 275,
+        "Conjunctivitis": 199,
+        "Eyelid": 1,
+        "Normal": 252,
+        "Uveitis": 262
+      },
+      "val_class_counts": {
+        "Cataract": 62,
+        "Conjunctivitis": 44,
+        "Normal": 62,
+        "Uveitis": 52
+      },
+      "train_binary_counts": {
+        "Abnormal": 737,
+        "Normal": 252
+      },
+      "val_binary_counts": {
+        "Abnormal": 158,
+        "Normal": 62
+      },
+      "tasks": {
+        "5_class": {
+          "majority_baseline": {
+            "accuracy": 0.2818,
+            "macro_f1": 0.1099
+          },
+          "logistic_regression": {
+            "accuracy": 0.5545,
+            "macro_f1": 0.5629
+          },
+          "decision_tree_depth4": {
+            "accuracy": 0.5545,
+            "macro_f1": 0.5769
+          },
+          "decision_tree_top_features": [
+            {
+              "feature": "min_side",
+              "importance": 0.4672
+            },
+            {
+              "feature": "bytes_per_pixel",
+              "importance": 0.1507
+            },
+            {
+              "feature": "size_bytes",
+              "importance": 0.1272
+            },
+            {
+              "feature": "contrast",
+              "importance": 0.1155
+            },
+            {
+              "feature": "edge_energy",
+              "importance": 0.0678
+            }
+          ]
+        },
+        "binary_normal_vs_abnormal": {
+          "majority_baseline": {
+            "accuracy": 0.7182,
+            "macro_f1": 0.418
+          },
+          "logistic_regression": {
+            "accuracy": 0.7136,
+            "macro_f1": 0.4586,
+            "roc_auc": 0.7793
+          },
+          "decision_tree_depth4": {
+            "accuracy": 0.7409,
+            "macro_f1": 0.6114,
+            "roc_auc": 0.7827
+          },
+          "decision_tree_top_features": [
+            {
+              "feature": "max_side",
+              "importance": 0.5579
+            },
+            {
+              "feature": "size_bytes",
+              "importance": 0.2091
+            },
+            {
+              "feature": "brightness",
+              "importance": 0.1149
+            },
+            {
+              "feature": "bytes_per_pixel",
+              "importance": 0.0461
+            },
+            {
+              "feature": "edge_energy",
+              "importance": 0.039
+            }
+          ]
+        }
+      }
+    },
+    "3b_v1_high_res_224plus_with_source": {
+      "n_train": 989,
+      "n_val": 220,
+      "include_source_id": true,
+      "train_class_counts": {
+        "Cataract": 275,
+        "Conjunctivitis": 199,
+        "Eyelid": 1,
+        "Normal": 252,
+        "Uveitis": 262
+      },
+      "val_class_counts": {
+        "Cataract": 62,
+        "Conjunctivitis": 44,
+        "Normal": 62,
+        "Uveitis": 52
+      },
+      "train_binary_counts": {
+        "Abnormal": 737,
+        "Normal": 252
+      },
+      "val_binary_counts": {
+        "Abnormal": 158,
+        "Normal": 62
+      },
+      "tasks": {
+        "5_class": {
+          "majority_baseline": {
+            "accuracy": 0.2818,
+            "macro_f1": 0.1099
+          },
+          "logistic_regression": {
+            "accuracy": 0.5545,
+            "macro_f1": 0.5597
+          },
+          "decision_tree_depth4": {
+            "accuracy": 0.5545,
+            "macro_f1": 0.5772
+          },
+          "decision_tree_top_features": [
+            {
+              "feature": "height",
+              "importance": 0.4672
+            },
+            {
+              "feature": "bytes_per_pixel",
+              "importance": 0.1546
+            },
+            {
+              "feature": "size_bytes",
+              "importance": 0.1232
+            },
+            {
+              "feature": "contrast",
+              "importance": 0.1155
+            },
+            {
+              "feature": "edge_energy",
+              "importance": 0.0678
+            }
+          ]
+        },
+        "binary_normal_vs_abnormal": {
+          "majority_baseline": {
+            "accuracy": 0.7182,
+            "macro_f1": 0.418
+          },
+          "logistic_regression": {
+            "accuracy": 0.7045,
+            "macro_f1": 0.4542,
+            "roc_auc": 0.7723
+          },
+          "decision_tree_depth4": {
+            "accuracy": 0.7409,
+            "macro_f1": 0.6114,
+            "roc_auc": 0.7827
+          },
+          "decision_tree_top_features": [
+            {
+              "feature": "max_side",
+              "importance": 0.5579
+            },
+            {
+              "feature": "bytes_per_pixel",
+              "importance": 0.2552
+            },
+            {
+              "feature": "brightness",
+              "importance": 0.1149
+            },
+            {
+              "feature": "edge_energy",
+              "importance": 0.039
+            },
+            {
+              "feature": "contrast",
+              "importance": 0.033
+            }
+          ]
+        }
+      }
+    },
+    "4a_v1_resolution_balanced_no_source": {
+      "n_train": 674,
+      "n_val": 174,
+      "include_source_id": false,
+      "train_class_counts": {
+        "Cataract": 103,
+        "Conjunctivitis": 65,
+        "Eyelid": 57,
+        "Normal": 337,
+        "Uveitis": 112
+      },
+      "val_class_counts": {
+        "Cataract": 29,
+        "Conjunctivitis": 19,
+        "Eyelid": 18,
+        "Normal": 87,
+        "Uveitis": 21
+      },
+      "train_binary_counts": {
+        "Abnormal": 337,
+        "Normal": 337
+      },
+      "val_binary_counts": {
+        "Abnormal": 87,
+        "Normal": 87
+      },
+      "tasks": {
+        "5_class": {
+          "majority_baseline": {
+            "accuracy": 0.5,
+            "macro_f1": 0.1333
+          },
+          "logistic_regression": {
+            "accuracy": 0.6724,
+            "macro_f1": 0.5093
+          },
+          "decision_tree_depth4": {
+            "accuracy": 0.7241,
+            "macro_f1": 0.6047
+          },
+          "decision_tree_top_features": [
+            {
+              "feature": "aspect_ratio",
+              "importance": 0.4103
+            },
+            {
+              "feature": "size_bytes",
+              "importance": 0.4074
+            },
+            {
+              "feature": "contrast",
+              "importance": 0.1045
+            },
+            {
+              "feature": "bytes_per_pixel",
+              "importance": 0.0465
+            },
+            {
+              "feature": "brightness",
+              "importance": 0.0314
+            }
+          ]
+        },
+        "binary_normal_vs_abnormal": {
+          "majority_baseline": {
+            "accuracy": 0.5,
+            "macro_f1": 0.3333
+          },
+          "logistic_regression": {
+            "accuracy": 0.7816,
+            "macro_f1": 0.7797,
+            "roc_auc": 0.8062
+          },
+          "decision_tree_depth4": {
+            "accuracy": 0.7931,
+            "macro_f1": 0.7897,
+            "roc_auc": 0.8702
+          },
+          "decision_tree_top_features": [
+            {
+              "feature": "aspect_ratio",
+              "importance": 0.5344
+            },
+            {
+              "feature": "height",
+              "importance": 0.2057
+            },
+            {
+              "feature": "size_bytes",
+              "importance": 0.1788
+            },
+            {
+              "feature": "contrast",
+              "importance": 0.0302
+            },
+            {
+              "feature": "bytes_per_pixel",
+              "importance": 0.0256
+            }
+          ]
+        }
+      }
+    },
+    "4b_v1_resolution_balanced_with_source": {
+      "n_train": 674,
+      "n_val": 174,
+      "include_source_id": true,
+      "train_class_counts": {
+        "Cataract": 103,
+        "Conjunctivitis": 65,
+        "Eyelid": 57,
+        "Normal": 337,
+        "Uveitis": 112
+      },
+      "val_class_counts": {
+        "Cataract": 29,
+        "Conjunctivitis": 19,
+        "Eyelid": 18,
+        "Normal": 87,
+        "Uveitis": 21
+      },
+      "train_binary_counts": {
+        "Abnormal": 337,
+        "Normal": 337
+      },
+      "val_binary_counts": {
+        "Abnormal": 87,
+        "Normal": 87
+      },
+      "tasks": {
+        "5_class": {
+          "majority_baseline": {
+            "accuracy": 0.5,
+            "macro_f1": 0.1333
+          },
+          "logistic_regression": {
+            "accuracy": 0.6724,
+            "macro_f1": 0.5122
+          },
+          "decision_tree_depth4": {
+            "accuracy": 0.7241,
+            "macro_f1": 0.6047
+          },
+          "decision_tree_top_features": [
+            {
+              "feature": "aspect_ratio",
+              "importance": 0.4041
+            },
+            {
+              "feature": "size_bytes",
+              "importance": 0.3498
+            },
+            {
+              "feature": "contrast",
+              "importance": 0.1045
+            },
+            {
+              "feature": "bytes_per_pixel",
+              "importance": 0.0751
+            },
+            {
+              "feature": "brightness",
+              "importance": 0.0376
+            }
+          ]
+        },
+        "binary_normal_vs_abnormal": {
+          "majority_baseline": {
+            "accuracy": 0.5,
+            "macro_f1": 0.3333
+          },
+          "logistic_regression": {
+            "accuracy": 0.7701,
+            "macro_f1": 0.7682,
+            "roc_auc": 0.8058
+          },
+          "decision_tree_depth4": {
+            "accuracy": 0.7931,
+            "macro_f1": 0.7897,
+            "roc_auc": 0.8702
+          },
+          "decision_tree_top_features": [
+            {
+              "feature": "aspect_ratio",
+              "importance": 0.5344
+            },
+            {
+              "feature": "min_side",
+              "importance": 0.2153
+            },
+            {
+              "feature": "size_bytes",
+              "importance": 0.1691
+            },
+            {
+              "feature": "contrast",
+              "importance": 0.0301
+            },
+            {
+              "feature": "bytes_per_pixel",
+              "importance": 0.0256
+            }
+          ]
+        }
+      }
+    }
+  },
+  "grouped_cv_v1_train": {
+    "no_source_id": {
+      "n_samples": 2067,
+      "n_unique_groups": 2067,
+      "n_splits": 5,
+      "include_source_id": false,
+      "tasks": {
+        "5_class": {
+          "logistic_regression": {
+            "accuracy": {
+              "mean": 0.6488,
+              "std": 0.0093
+            },
+            "macro_f1": {
+              "mean": 0.6198,
+              "std": 0.018
+            }
+          },
+          "decision_tree_depth4": {
+            "accuracy": {
+              "mean": 0.6536,
+              "std": 0.0207
+            },
+            "macro_f1": {
+              "mean": 0.5916,
+              "std": 0.0218
+            }
+          }
+        },
+        "binary_normal_vs_abnormal": {
+          "logistic_regression": {
+            "accuracy": {
+              "mean": 0.8495,
+              "std": 0.0198
+            },
+            "macro_f1": {
+              "mean": 0.8256,
+              "std": 0.022
+            },
+            "roc_auc": {
+              "mean": 0.9191,
+              "std": 0.0098
+            }
+          },
+          "decision_tree_depth4": {
+            "accuracy": {
+              "mean": 0.8945,
+              "std": 0.014
+            },
+            "macro_f1": {
+              "mean": 0.8793,
+              "std": 0.0175
+            },
+            "roc_auc": {
+              "mean": 0.955,
+              "std": 0.0079
+            }
+          }
+        }
+      }
+    },
+    "with_source_id": {
+      "n_samples": 2067,
+      "n_unique_groups": 2067,
+      "n_splits": 5,
+      "include_source_id": true,
+      "tasks": {
+        "5_class": {
+          "logistic_regression": {
+            "accuracy": {
+              "mean": 0.6493,
+              "std": 0.0114
+            },
+            "macro_f1": {
+              "mean": 0.619,
+              "std": 0.0158
+            }
+          },
+          "decision_tree_depth4": {
+            "accuracy": {
+              "mean": 0.6541,
+              "std": 0.0211
+            },
+            "macro_f1": {
+              "mean": 0.5923,
+              "std": 0.0225
+            }
+          }
+        },
+        "binary_normal_vs_abnormal": {
+          "logistic_regression": {
+            "accuracy": {
+              "mean": 0.849,
+              "std": 0.0208
+            },
+            "macro_f1": {
+              "mean": 0.8252,
+              "std": 0.0231
+            },
+            "roc_auc": {
+              "mean": 0.919,
+              "std": 0.01
+            }
+          },
+          "decision_tree_depth4": {
+            "accuracy": {
+              "mean": 0.8945,
+              "std": 0.0132
+            },
+            "macro_f1": {
+              "mean": 0.8793,
+              "std": 0.0166
+            },
+            "roc_auc": {
+              "mean": 0.9542,
+              "std": 0.0051
+            }
+          }
+        }
+      }
+    }
+  }
+}
