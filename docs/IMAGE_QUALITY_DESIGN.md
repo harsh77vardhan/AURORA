@@ -66,3 +66,7 @@ JSON Schema checks individual record structure and enums. Supplement it with ima
 ## Future model
 
 See the [learned image quality evaluation plan](IMAGE_QUALITY_LEARNED_MODEL_PLAN.md) for comparison baselines, validation gates, calibration, and deployment measurements.
+
+## Phase 6.2 dedicated detector
+
+The shared-feature experimental detector uses the same EyeDetector interface and EXIF-oriented box convention. The [experiment report](EYE_LOCALIZATION_EXPERIMENT.md) covers its checkpoint option, routing, results and validation requirements. See the [Muse conversion specification](EYE_LOCALIZATION_DATA.md) for the model's use of the version 1 JSONL contract.
