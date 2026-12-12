@@ -1,0 +1,82 @@
+# GPU Training Configuration Template for AURORA (Colab / Kaggle GPU)
+# Research prototype only — NOT clinically validated, NOT a diagnostic device.
+
+experiment:
+  name: "aurora_mobilenet_v3_large_gpu_v1"
+  dataset_config: "configs/dataset_config.yaml"
+  preprocessing_config: "configs/public_preprocessing_config.yaml"
+  dataset_metadata: "reports/public_data/v1/summary.json"
+  dataset_version: "public_data_v1"
+  experiments_dir: "experiments"
+
+data:
+  # Optional candidate manifest CSV (e.g. reports/public_data/v1/manifest.csv).
+  # When null, falls back to train/val/test directories in preprocessing_config.
+  candidate_manifest: null
+  prepared_root: "data/public_prepared/v1"
+  normal_class_name: "Normal"
+
+model:
+  architecture: "mobilenet_v3_large"
+  pretrained: true
+  freeze_backbone: true
+  num_classes: 5
+  class_names:
+    - "Cataract"
+    - "Conjunctivitis"
+    - "Eyelid"
+    - "Normal"
+    - "Uveitis"
+  dropout: 0.2
+
+training:
+  batch_size: 32
+  num_workers: 2
+  pin_memory: true
+  weight_decay: 0.0001
+  optimizer: "AdamW"
+  class_weighting: "sqrt_inverse"  # Supported: "sqrt_inverse", "balanced", "none"
+  loss:
+    name: "CrossEntropyLoss"
+    label_smoothing: 0.05
+  stage1:
+    description: "Frozen-backbone classifier head warmup"
+    epochs: 5
+    learning_rate: 0.001
+    freeze_backbone: true
+    scheduler:
+      name: "CosineAnnealingLR"
+      t_max: 5
+      eta_min: 0.00001
+  stage2:
+    description: "Progressive full-backbone fine-tuning"
+    enabled: true
+    unfreeze_backbone: true
+    epochs: 10
+    learning_rate: 0.0001
+    scheduler:
+      name: "CosineAnnealingLR"
+      t_max: 10
+      eta_min: 0.000001
+  early_stopping:
+    enabled: true
+    monitor: "val_macro_f1"  # Supported: "val_loss", "val_macro_f1"
+    patience: 4
+    min_delta: 0.0005
+  random_seed: 42
+  deterministic: true
+  device: "auto"  # Resolves to "cuda" when GPU is available, else "cpu"
+  logging_frequency: 10
+  resume_from: null
+
+checkpoints:
+  checkpoint_dir: "models/checkpoints"
+  trained_dir: "models/trained"
+  best_filename: "best_model.pt"
+  last_filename: "last_model.pt"
+  export_filename: "aurora_mobilenet_v3_large_gpu_v1.pt"
+  checksum_manifest_filename: "artifact_checksums.json"
+
+evaluation:
+  reports_dir: "reports/model"
+  eval_split: "test"
