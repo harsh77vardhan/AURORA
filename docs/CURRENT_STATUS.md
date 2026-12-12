@@ -1,6 +1,6 @@
-# AURORA Current Status (Phase 4.3 Engineering Reliability & Bias Audit)
+# AURORA Current Status (Phase 4.4 Training Readiness)
 
-**Branch:** `fix/phase-4.3-engineering-reliability` (branched from merged `main` at `f7921e1`)  
+**Branch:** `feature/phase-4.4-training-readiness` (branched from merged `main` at `a8879af`)  
 **Disclaimer:** AURORA is **NOT clinically validated**. All ML metrics below are internal research checks on cleaned public web images and must **not** be interpreted as clinical diagnostic reliability.
 
 ---
@@ -23,7 +23,9 @@
   - **Non-Independence Verified (`reports/public_data/v1/summary.json`, `reports/overlap_audit/v1/`):** `mobile` and `primary` share `2,298` byte-identical (`sha256` & `pixel_sha256`) and `2,910` perceptual (`near_candidate`) overlaps. Global similarity grouping prevents cross-split leakage, though `patient_independence_established: false`.
   - **`Normal` Resolution Distribution (`1,020` retained in `v1`):** `372` images `>= 224 px` and `648` images `< 100 px` — reduces, but does **not** eliminate, `Normal` resolution confounding.
   - **Shortcut-Bias Investigation (`docs/DATASET_BIAS_REPORT.md`):** Non-medical metadata (`width`, `height`, `aspect_ratio`, `size_bytes`, `brightness`, `contrast`, `edge_energy`) predicts `Normal` vs `Abnormal` on `val` with **`100.00%` accuracy / `1.0000` AUC** on the original baseline (`n=283`), **`87.33%` (`0.9512` AUC)** on `v1` (`n=442`), and drops to **`74.09%` (`0.7827` AUC)** on `v1 >= 224 px` (`n=220`).
-- **Verification:** `47/47` unit tests pass (`test_intake_audit.py`: 15, `test_models.py`: 9, `test_preprocessing.py`: 6, `test_public_data_pipeline.py`: 13, `test_shortcut_bias.py`: 4). `tests/test_preprocessing.py` now uses synthetic temporary fixtures for unit tests and guards the local `data/{train,val,test}` check with `@unittest.skipUnless`.
+  - **Candidate Dataset Variants (`docs/CANDIDATE_DATASET_VARIANTS.md`):** Six versioned experimental manifests generated (`reports/candidate_datasets/v1/variants/*.csv`), confirming `0` cross-split `group_id` leaks across all `v1` variants (`02`–`06`) vs `6` cross-split `group_id` leaks when mapping the original `1,887` baseline (`01`) to `v1` similarity groups.
+  - **Confounding Mitigation Findings (`docs/CONFOUNDING_MITIGATION_REPORT.md`):** Evaluated 8 mitigations on `val` splits only: training-time random downscale-blur + brightness/contrast jitter (`f_train_blur_jitter_to_clean_val`) drops `v1` Binary LR accuracy to `0.6652` (`+1.14 pp` above `0.6538` majority) while preserving 100% of `val` detail; `64×64` downscaling eliminates the shortcut (`0.6357` DT) at the cost of losing `77.72%` edge energy; JPEG `Q=85` re-encoding fails to remove file-size shortcuts (`0.7919` DT / `0.7941` LR).
+- **Verification:** `53/53` unit tests pass (`pytest` `9.2.0` + `ruff` `0.17.6` installed in `.venv`; `unit`/`integration`/`smoke` markers configured in `pyproject.toml`).
 
 ---
 
@@ -81,4 +83,4 @@ None of the following exist yet in `src/aurora/`:
 | Bug | `scripts/predict.py` | **Fixed (Phase 4.3):** Explicit missing `--checkpoint` now raises `FileNotFoundError` instead of silently falling back to `best_model.pt`. |
 | Bug | `scripts/prepare_dataset.py` | **Fixed (Phase 4.3):** `cluster_near_duplicates()` now checks both `dhashes[i]` and `mhashes[i]` symmetrically. |
 | Test / Env | `tests/test_preprocessing.py` | **Fixed (Phase 4.3):** Unit tests now use synthetic temporary fixtures on fresh clones; local `data/{train,val,test}` check is a guarded integration test. |
-| Packaging / Env | `.venv`, `requirements-dev.txt` | **Open:** `pytest` and `ruff` are declared in `requirements-dev.txt` but not installed in `.venv`; editable install (`pip install -e .`) is required for `scripts/*.py` to import `aurora` without `PYTHONPATH=src`. |
+| Packaging / Env | `.venv`, `pyproject.toml` | **Fixed (Phase 4.4):** `pytest 9.2.0` and `ruff 0.17.6` installed in `.venv`; `unit`/`integration`/`smoke` markers configured (`docs/ENVIRONMENT_REPRODUCIBILITY.md`). |
