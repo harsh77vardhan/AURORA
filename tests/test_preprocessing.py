@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -10,6 +12,10 @@ import pandas as pd
 import torch
 import yaml
 from PIL import Image
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 
 from aurora.data import (
     AnteriorEyeDataset,
@@ -21,6 +27,26 @@ from aurora.data import (
     load_preprocessing_config,
 )
 from scripts.prepare_dataset import cluster_near_duplicates
+
+try:
+    import pytest
+except ImportError:  # pragma: no cover - fallback when pytest is not installed
+    pytest = None
+
+
+def _mark(name: str):
+    """Apply a pytest marker when pytest is available; no-op under unittest."""
+    if pytest is None:
+        return lambda obj: obj
+    return getattr(pytest.mark, name)
+
+
+def _has_local_splits() -> bool:
+    return (
+        Path("data/train").exists()
+        and Path("data/val").exists()
+        and Path("data/test").exists()
+    )
 
 EXPECTED_CLASS_TO_IDX = {
     "Cataract": 0,
@@ -47,6 +73,7 @@ def _write_synthetic_split(split_dir: Path, per_class_count: int) -> None:
 
 
 class PreprocessingPipelineTests(unittest.TestCase):
+    @_mark("unit")
     def test_config_loads(self) -> None:
         cfg = load_preprocessing_config(Path("configs/preprocessing_config.yaml"))
         self.assertEqual(cfg.image.height, 224)
@@ -54,6 +81,7 @@ class PreprocessingPipelineTests(unittest.TestCase):
         self.assertEqual(cfg.image.channels, 3)
         self.assertEqual(cfg.dataloader.batch_size, 32)
 
+    @_mark("unit")
     def test_rgba_to_rgb_and_letterbox(self) -> None:
         rgba = Image.new("RGBA", (300, 150), (200, 50, 50, 255))
         rgb = EnsureRGB()(rgba)
@@ -63,6 +91,7 @@ class PreprocessingPipelineTests(unittest.TestCase):
         self.assertEqual(resized.size, (224, 224))
         self.assertEqual(resized.mode, "RGB")
 
+    @_mark("unit")
     def test_train_and_eval_transforms_output_shapes(self) -> None:
         cfg = load_preprocessing_config()
         sample = Image.new("RGB", (180, 120), (100, 120, 140))
@@ -75,6 +104,7 @@ class PreprocessingPipelineTests(unittest.TestCase):
         self.assertEqual(tuple(t_eval_a.shape), (3, 224, 224))
         self.assertTrue(torch.equal(t_eval_a, t_eval_b))
 
+    @_mark("unit")
     def test_dataloaders_split_counts_and_batch_shape(self) -> None:
         with tempfile.TemporaryDirectory() as tmp_dir:
             tmp_root = Path(tmp_dir)
@@ -146,9 +176,10 @@ class PreprocessingPipelineTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 create_dataloaders(config_path=cfg_path, batch_size=4, num_workers=0, seed=123)
 
-    @unittest.skipUnless(
-        Path("data/train").exists() and Path("data/val").exists() and Path("data/test").exists(),
-        "Local prepared dataset splits not present on disk",
+    @_mark("integration")
+    @unittest.skipIf(
+        os.environ.get("AURORA_SKIP_INTEGRATION") == "1" or not _has_local_splits(),
+        "Local prepared dataset splits not present on disk or skipped via AURORA_SKIP_INTEGRATION=1",
     )
     def test_local_data_dataloaders_integration(self) -> None:
         bundle = create_dataloaders()
@@ -161,6 +192,7 @@ class PreprocessingPipelineTests(unittest.TestCase):
         self.assertEqual(tuple(images.shape), (32, 3, 224, 224))
         self.assertEqual(tuple(labels.shape), (32,))
 
+    @_mark("unit")
     def test_cluster_near_duplicates_is_symmetric_for_mirrored_images(self) -> None:
         row_a = {"dhash": 0x0000_0000_0000_0000, "mirror_dhash": 0x1111_2222_3333_4444}
         row_b = {"dhash": 0x1111_2222_3333_4445, "mirror_dhash": 0xFFFF_FFFF_FFFF_FFFF}

@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import os
 import pickle
+import sys
 import tempfile
 import unittest
 from dataclasses import replace
@@ -11,6 +13,10 @@ from pathlib import Path
 import numpy as np
 import torch
 from torch.utils.data import DataLoader, TensorDataset
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 
 from aurora.models import (
     EarlyStopping,
@@ -25,6 +31,18 @@ from aurora.models import (
 )
 from scripts.predict import resolve_checkpoint_path
 
+try:
+    import pytest
+except ImportError:  # pragma: no cover - fallback when pytest is not installed
+    pytest = None
+
+
+def _mark(name: str):
+    """Apply a pytest marker when pytest is available; no-op under unittest."""
+    if pytest is None:
+        return lambda obj: obj
+    return getattr(pytest.mark, name)
+
 
 class _UntrustedPicklePayload:
     """Custom class used to verify weights_only=True rejects arbitrary pickle objects."""
@@ -34,6 +52,7 @@ class _UntrustedPicklePayload:
 
 
 class BaselineModelTests(unittest.TestCase):
+    @_mark("unit")
     def test_training_config_loads(self) -> None:
         cfg = load_training_config(Path("configs/training_config.yaml"))
         self.assertEqual(cfg.model.architecture, "mobilenet_v3_large")
@@ -41,6 +60,7 @@ class BaselineModelTests(unittest.TestCase):
         self.assertTrue(cfg.model.freeze_backbone)
         self.assertEqual(cfg.training.optimizer, "AdamW")
 
+    @_mark("unit")
     def test_model_build_freeze_and_forward(self) -> None:
         model, arch = build_model(
             architecture="mobilenet_v3_large",
@@ -58,6 +78,7 @@ class BaselineModelTests(unittest.TestCase):
         out = model(x)
         self.assertEqual(tuple(out.shape), (2, 5))
 
+    @_mark("unit")
     def test_metrics_computation(self) -> None:
         classes = ("Cataract", "Conjunctivitis", "Eyelid", "Normal", "Uveitis")
         y_true = np.array([0, 1, 2, 3, 4, 0, 3])
@@ -69,6 +90,7 @@ class BaselineModelTests(unittest.TestCase):
         self.assertEqual(len(metrics["confusion_matrix"]), 5)
         self.assertIn("Cataract", metrics["per_class"])
 
+    @_mark("unit")
     def test_early_stopping(self) -> None:
         es = EarlyStopping(EarlyStoppingConfig(enabled=True, monitor="val_loss", patience=2, min_delta=1e-3))
         self.assertTrue(es.step(1.0))
@@ -77,6 +99,11 @@ class BaselineModelTests(unittest.TestCase):
         self.assertFalse(es.step(1.0))
         self.assertTrue(es.should_stop)
 
+    @_mark("smoke")
+    @unittest.skipIf(
+        os.environ.get("AURORA_SKIP_SMOKE") == "1",
+        "Skipped via AURORA_SKIP_SMOKE=1",
+    )
     def test_micro_training_checkpoint_and_inference(self) -> None:
         cfg = load_training_config(Path("configs/training_config.yaml"))
         with tempfile.TemporaryDirectory() as tmp:
@@ -118,6 +145,7 @@ class BaselineModelTests(unittest.TestCase):
             self.assertEqual(len(preds), 2)
             self.assertIn(preds[0]["predicted_class"], class_to_idx)
 
+    @_mark("unit")
     def test_load_checkpoint_rejects_untrusted_pickle(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             bad_ckpt = Path(tmp) / "untrusted.pt"
@@ -125,6 +153,11 @@ class BaselineModelTests(unittest.TestCase):
             with self.assertRaises(pickle.UnpicklingError):
                 load_checkpoint_for_inference(bad_ckpt, device="cpu")
 
+    @_mark("smoke")
+    @unittest.skipIf(
+        os.environ.get("AURORA_SKIP_SMOKE") == "1",
+        "Skipped via AURORA_SKIP_SMOKE=1",
+    )
     def test_resume_preserves_best_epoch_when_not_improved(self) -> None:
         cfg = load_training_config(Path("configs/training_config.yaml"))
         with tempfile.TemporaryDirectory() as tmp:
@@ -186,6 +219,7 @@ class BaselineModelTests(unittest.TestCase):
             legacy_result = train_baseline(legacy_cfg, train_loader, val_loader, class_to_idx)
             self.assertEqual(legacy_result["best_epoch"], 2)
 
+    @_mark("unit")
     def test_train_baseline_rejects_class_config_mismatch(self) -> None:
         cfg = load_training_config(Path("configs/training_config.yaml"))
         x = torch.randn(5, 3, 224, 224)
@@ -212,6 +246,7 @@ class BaselineModelTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             train_baseline(bad_names_cfg, loader, loader, class_to_idx)
 
+    @_mark("unit")
     def test_predict_explicit_missing_checkpoint_raises(self) -> None:
         cfg = load_training_config(Path("configs/training_config.yaml"))
         with tempfile.TemporaryDirectory() as tmp:
