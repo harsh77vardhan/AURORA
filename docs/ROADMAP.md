@@ -1,8 +1,23 @@
 # AURORA Development Roadmap
 
-This roadmap sequences work from the **Phase 4.2 integrated repository** (`integrate/phase-4.1-and-public-data`) toward a safe, empirically tested screening prototype.
+This roadmap sequences work from the **Round 5 consolidated integration branch** (`integrate/round-5-aurora-system`, integrating PRs #8, #7, #6, and draft PR #3; see `docs/handoffs/ROUND_5_ANTIGRAVITY.md`) toward the **AURORA V1.0 Research Prototype** (strict internal deadline: **January 3, 2027**).
 
-> **Reminder:** AURORA is a research system and is **not clinically validated**. Progression to each later phase depends on passing measurable safety and generalization gates in the preceding phase.
+> **Reminder:** AURORA is a research system and is **not clinically validated**. Progression to each milestone depends on passing measurable safety, licensing, and generalization gates.
+
+## 20-Day V1.0 Delivery Milestones (Dec 14, 2026 – Jan 3, 2027)
+
+- **December 17, 2026 — Initial System Integration & Eye Detector Training Attempt:**
+  - `[DONE]` Consolidated PRs #8, #7, #6, and #3 on `integrate/round-5-aurora-system`, wired `aurora.quality`, `expected_sha256`, `EyeDetectorAdapter.from_settings`, and `scripts/run_aurora_local.py`.
+  - `[IN PROGRESS — Codex]` Experimental MobileNetV3-Small eye-localization training on frozen `localization_pilot_v1` (`11,147` records).
+- **December 21, 2026 — Technical Image Assessment Pipeline & Disease Dataset Readiness Decision:**
+  - Validate Codex's trained eye detector (if delivered) with pinned SHA-256 + `ResearchApproval`.
+  - Execute Go/No-Go decision per [docs/DISEASE_DATASET_READINESS_DECISION.md](DISEASE_DATASET_READINESS_DECISION.md).
+- **December 25, 2026 — Improved Disease Model Research (Conditional):**
+  - Conditional on Dec 21 Go decision: run Colab/Kaggle GPU two-stage training on `04_resolution_balanced_v1` / `06_class_restricted_highres_v1` with downscale-blur/jitter mitigation and isolated `gpu_v1` checkpoints.
+- **December 29, 2026 — Complete Application Integration & Functionality:**
+  - End-to-end verification of PWA + FastAPI + real quality gate + pinned models + bilingual EN/HI urgent routing.
+- **January 3, 2027 — Tested, Documented & Demonstrable V1.0 Research Prototype:**
+  - Final combined test suite, security/privacy review, and owner demo via `scripts/run_aurora_local.py`.
 
 ---
 
@@ -46,12 +61,12 @@ This roadmap sequences work from the **Phase 4.2 integrated repository** (`integ
 ## Phase 6: Hybrid Risk Engine, Backend API & UI Integration
 
 - **Goal:** Replace the static demo gap with an explicit, safety-first triage architecture.
-- **Work Items:**
-  1. **Hybrid Risk Engine (`GREEN` / `YELLOW` / `RED` / `UNABLE TO ASSESS`):**
-     - Implement deterministic **red-flag symptom escalation** (e.g., sudden vision loss, severe pain, eye injury -> `RED` regardless of photo or classifier output).
-     - Ensure risk bands **never** depend solely on disease classification probabilities.
-  2. **Backend API (`backend/`):** Define versioned request/response schemas (photo + symptom payload -> quality status, abstention/uncertainty, calibrated risk band, plain-language guidance) while preserving user privacy (no silent photo retention).
-  3. **Frontend (`frontend/`) Updates:** Connect to backend (or future validated on-device runtime), implement `UNABLE TO ASSESS` UI states, replace UK NHS urgent-care links (`nhs.uk`) and placeholder referral clinics with target-region care pathways, and keep offline bilingual narration synchronized.
+- **Round 4 Progress (`feature/round-4-backend-integration`):**
+  1. **FastAPI Backend & Safety Router (`backend/app/`, `configs/safety_rules.yaml`):** Implemented `/health`, `/ready`, `/api/v1/capabilities`, `/api/v1/image-quality`, and `/api/v1/screening` with deterministic urgent red-flag bypass (`RED`), fail-closed quality/eye-detector/uncertainty adapters (`UNABLE_TO_ASSESS`), CPU `weights_only=True` inference, `backend/tests/`, and Docker Compose (`docs/SYSTEM_ARCHITECTURE.md`, `docs/DEPLOYMENT_GUIDE.md`, `docs/handoffs/ROUND_4_ANTIGRAVITY.md`).
+  2. **Frontend Integration (`frontend/src/{api,config,safety}.js`):** Wired `/api/v1/capabilities` and `/api/v1/screening` (`XMLHttpRequest` progress) plus offline deterministic red-flag escalation.
+- **Remaining Phase 6 Work Items:**
+  1. Align `frontend/src/api.js` form fields (`language`, `symptoms_json`, `image`) with `backend/app/api/v1.py`, and merge `src/aurora/quality/` (PR #3) + calibrated `EyeDetector`.
+  2. Complete clinician review of `configs/safety_rules.yaml` (`DRAFT_FOR_CLINICAL_REVIEW`) and `docs/FRONTEND_SAFETY_SPEC.md`, and integrate validated `GREEN` / `YELLOW` calibrated triage + target-region provider directories.
 
 ---
 

@@ -1,0 +1,18 @@
+{
+  "total_queued": 400,
+  "strata_counts": {
+    "bbox_candidates": 100,
+    "eye_presence_candidates": 100,
+    "full_face_controls": 100,
+    "non_eye_negatives": 100
+  },
+  "reviewer_assignments": {
+    "reviewer_1": 80,
+    "reviewer_2": 160,
+    "reviewer_3": 80,
+    "reviewer_4": 80,
+    "reviewer_5": 80
+  },
+  "double_annotated_count": 80,
+  "status": "awaiting_human_review"
+}

@@ -1,0 +1,56 @@
+# Optional local development composition for AURORA (research prototype only).
+# Usage:
+#   docker compose up --build
+#
+# Note: Model checkpoints (models/) and configs (configs/) are mounted read-only
+# at runtime and are never baked into container images.
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: aurora-backend
+    ports:
+      - "8000:8000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      AURORA_API_HOST: "0.0.0.0"
+      AURORA_API_PORT: "8000"
+      AURORA_CORS_ORIGINS: "http://127.0.0.1:4173,http://localhost:4173"
+      AURORA_RESEARCH_MODE: "${AURORA_RESEARCH_MODE:-true}"
+      AURORA_CHECKPOINT_PATH: "/app/models/checkpoints/best_model.pt"
+      AURORA_SAFETY_RULES_PATH: "/app/configs/safety_rules.yaml"
+      AURORA_MAX_UPLOAD_BYTES: "${AURORA_MAX_UPLOAD_BYTES:-10000000}"
+      AURORA_MAX_IMAGE_PIXELS: "${AURORA_MAX_IMAGE_PIXELS:-16000000}"
+    volumes:
+      - ./models:/app/models:ro
+      - ./configs:/app/configs:ro
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python3",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+  frontend:
+    image: python:3.12-slim
+    container_name: aurora-frontend
+    command: ["python3", "-m", "http.server", "4173", "--bind", "0.0.0.0", "--directory", "/srv/frontend"]
+    ports:
+      - "4173:4173"
+    volumes:
+      - ./frontend:/srv/frontend:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped

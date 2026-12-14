@@ -16,7 +16,11 @@ This directory contains project documentation, handover guides, technical report
 - `GPU_TRAINING_WORKFLOW.md`: Reproducible Colab/Kaggle two-stage GPU training guide (`scripts/run_gpu_training_pipeline.py`, `notebooks/aurora_gpu_training.ipynb`).
 - `CROSS_AGENT_INTEGRATION_PLAN.md`: PR #3 (`feature/image-quality-assessment`) conflict analysis, Muse Phase 5.1 notes, and fail-closed interface contracts.
 - `FRONTEND_SAFETY_SPEC.md`: Clinician-reviewable draft safety specification for urgent-symptom escalation and `UNABLE TO ASSESS` outcomes.
+- `SYSTEM_ARCHITECTURE.md`: End-to-end 11-stage screening pipeline, fail-closed adapter contracts, and REST API design.
+- `DEPLOYMENT_GUIDE.md`: Local FastAPI/PWA startup, Docker Compose, environment variables, and CPU deployment guardrails.
+- `handoffs/ROUND_4_ANTIGRAVITY.md`: Round 4 Antigravity handover (stages A–J, verified endpoints, dependencies, and next steps).
 - `learning/PHASE_4_4_GUIDE.md`: Beginner-friendly AIML student handover guide and practical exercises.
+- `learning/ROUND_4_BACKEND_GUIDE.md`: Beginner-friendly FastAPI, multipart upload, `weights_only=True`, and fail-closed safety guide.
 
 ## Technical Reports & Decisions
 

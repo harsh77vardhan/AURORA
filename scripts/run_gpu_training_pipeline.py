@@ -22,6 +22,8 @@ import csv
 import hashlib
 import json
 import logging
+import os
+import re
 import shutil
 from collections import Counter
 from datetime import datetime, timezone
@@ -135,6 +137,18 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default=None,
         help="Optional root directory for checkpoints, experiments, reports, and exports.",
     )
+    parser.add_argument(
+        "--label-column",
+        type=str,
+        default=None,
+        choices=["label", "binary_label"],
+        help="Override data.label_column ('label' for multiclass, 'binary_label' for Normal vs Abnormal).",
+    )
+    parser.add_argument(
+        "--overwrite",
+        action="store_true",
+        help="Allow overwriting existing checkpoints/exports in the target checkpoint directory.",
+    )
     return parser.parse_args(argv)
 
 
@@ -241,6 +255,17 @@ def _resolve_manifest_image_path(
     )
 
 
+ALLOWED_CURATION_STATUSES = frozenset({"research_retained"})
+ALLOWED_LABEL_COLUMNS = frozenset({"label", "binary_label"})
+PROHIBITED_VARIANT_IDS = frozenset({"01_original_baseline_reference"})
+_HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
+
+
+def _compute_json_fingerprint(payload: Any) -> str:
+    canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
 def build_dataloaders_from_manifest(
     manifest_path: Path,
     preproc_cfg: PreprocessingConfig,
@@ -250,14 +275,38 @@ def build_dataloaders_from_manifest(
     num_workers: int,
     pin_memory: bool,
     seed: int,
+    *,
+    label_column: str = "label",
+    allowed_curation_statuses: tuple[str, ...] = ("research_retained",),
+    verify_file_checksums: bool = True,
 ) -> tuple[dict[str, DataLoader[tuple[torch.Tensor, int]]], dict[str, int], dict[str, dict[str, int]]]:
-    """Load train/val/test DataLoaders from a candidate manifest CSV."""
+    """Load train/val/test DataLoaders from a candidate manifest CSV with strict leakage & curation checks."""
     if not manifest_path.exists():
         raise FileNotFoundError(f"Candidate manifest not found: {manifest_path}")
+    if label_column not in ALLOWED_LABEL_COLUMNS:
+        raise ValueError(
+            f"Unsupported label_column {label_column!r}; expected one of {sorted(ALLOWED_LABEL_COLUMNS)}."
+        )
+
+    allowed_statuses = {s.strip().lower() for s in allowed_curation_statuses if s.strip()}
+    if not allowed_statuses or not allowed_statuses.issubset(ALLOWED_CURATION_STATUSES):
+        raise ValueError(
+            f"Unsupported allowed_curation_statuses={allowed_curation_statuses!r}; "
+            f"must be a non-empty subset of {sorted(ALLOWED_CURATION_STATUSES)}."
+        )
 
     sorted_classes = sorted(class_names)
     class_to_idx = {name: idx for idx, name in enumerate(sorted_classes)}
     split_samples: dict[str, list[tuple[Path, int]]] = {"train": [], "val": [], "test": []}
+
+    group_splits: dict[str, set[str]] = {}
+    sha_splits: dict[str, set[str]] = {}
+    patient_splits: dict[str, set[str]] = {}
+    parent_splits: dict[str, set[str]] = {}
+    sha_labels: dict[str, set[str]] = {}
+    image_id_labels: dict[str, set[str]] = {}
+    seen_image_ids: set[str] = set()
+    observed_labels: set[str] = set()
 
     with manifest_path.open("r", encoding="utf-8", newline="") as handle:
         reader = csv.DictReader(handle)
@@ -269,28 +318,86 @@ def build_dataloaders_from_manifest(
             (c for c in ("prepared_path", "image_path", "path", "file_path") if c in fields),
             None,
         )
-        label_col = next((c for c in ("label", "class_name") if c in fields), None)
-        if path_col is None or label_col is None or "split" not in fields:
+        required_cols = {"split", "group_id", "sha256", "curation_status", "research_eligibility", label_column}
+        missing_cols = required_cols - fields
+        if path_col is None or missing_cols:
             raise ValueError(
-                f"Manifest {manifest_path} must contain split, label/class_name, and "
-                f"prepared_path/image_path/path columns. Found: {sorted(fields)}"
+                f"Manifest {manifest_path} missing required columns {sorted(missing_cols)} "
+                f"or path column. Found: {sorted(fields)}"
             )
 
-        for row in reader:
-            status = (row.get("status") or "").strip().lower()
-            if status and status not in {"research_retained", "retained", "ok"}:
-                continue
+        has_image_id = "image_id" in fields
+        has_patient_col = next((c for c in ("patient_group", "participant_id") if c in fields), None)
+        has_parent_col = "parent_image_id" if "parent_image_id" in fields else None
+        has_prepared_sha = "prepared_sha256" in fields
+
+        for row_num, row in enumerate(reader, start=2):
+            variant_id = (row.get("variant_id") or "").strip()
+            if variant_id in PROHIBITED_VARIANT_IDS:
+                raise ValueError(
+                    f"Manifest {manifest_path} row {row_num} uses prohibited leaky reference variant '{variant_id}'."
+                )
+            eligibility = (row.get("research_eligibility") or "").strip().lower()
+            if eligibility == "prohibited_leaky_reference":
+                raise ValueError(
+                    f"Manifest {manifest_path} row {row_num} is marked 'prohibited_leaky_reference' and cannot be used for training/eval."
+                )
+
+            curation_status = (row.get("curation_status") or "").strip().lower()
+            if not curation_status:
+                raise ValueError(f"Manifest {manifest_path} row {row_num} missing curation_status.")
+            if curation_status not in allowed_statuses:
+                raise ValueError(
+                    f"Manifest {manifest_path} row {row_num} has disallowed curation_status={curation_status!r}; "
+                    f"allowed={sorted(allowed_statuses)}."
+                )
+
             split = (row.get("split") or "").strip().lower()
             if split not in split_samples:
-                continue
+                raise ValueError(
+                    f"Manifest {manifest_path} row {row_num} has invalid split={split!r}; expected train/val/test."
+                )
+
             raw_path = (row.get(path_col) or "").strip()
             if not raw_path:
-                continue
-            label_name = (row.get(label_col) or "").strip()
+                raise ValueError(f"Manifest {manifest_path} row {row_num} has empty {path_col}.")
+
+            group_id = (row.get("group_id") or "").strip()
+            sha256 = (row.get("sha256") or "").strip().lower()
+            if not group_id or not sha256:
+                raise ValueError(
+                    f"Manifest {manifest_path} row {row_num} missing required group_id or sha256."
+                )
+
+            label_name = (row.get(label_column) or "").strip()
             if label_name not in class_to_idx:
                 raise ValueError(
-                    f"Unexpected label '{label_name}' in {manifest_path}; expected {sorted_classes}."
+                    f"Unexpected label '{label_name}' in column '{label_column}' of {manifest_path}; expected {sorted_classes}."
                 )
+            observed_labels.add(label_name)
+
+            if has_image_id:
+                img_id = (row.get("image_id") or "").strip()
+                if not img_id:
+                    raise ValueError(f"Manifest {manifest_path} row {row_num} has empty image_id.")
+                if img_id in seen_image_ids:
+                    raise ValueError(f"Duplicate image_id {img_id!r} in manifest {manifest_path}.")
+                seen_image_ids.add(img_id)
+                image_id_labels.setdefault(img_id, set()).add(label_name)
+
+            group_splits.setdefault(group_id, set()).add(split)
+            sha_splits.setdefault(sha256, set()).add(split)
+            sha_labels.setdefault(sha256, set()).add(label_name)
+
+            if has_patient_col:
+                pat = (row.get(has_patient_col) or "").strip()
+                if pat:
+                    patient_splits.setdefault(pat, set()).add(split)
+            if has_parent_col:
+                par = (row.get(has_parent_col) or "").strip()
+                if par:
+                    parent_splits.setdefault(par, set()).add(split)
+
             resolved_path = _resolve_manifest_image_path(
                 raw_path, manifest_path.parent, prepared_root
             )
@@ -298,7 +405,55 @@ def build_dataloaders_from_manifest(
                 raise ValueError(
                     f"Found forbidden pre-augmented file '{resolved_path}' in manifest."
                 )
+            if verify_file_checksums and has_prepared_sha:
+                expected_prep_sha = (row.get("prepared_sha256") or "").strip().lower()
+                if expected_prep_sha and _HEX64_RE.match(expected_prep_sha):
+                    actual_sha = compute_sha256(resolved_path)
+                    if actual_sha != expected_prep_sha:
+                        raise ValueError(
+                            f"Prepared image checksum mismatch for {resolved_path}: "
+                            f"expected {expected_prep_sha}, got {actual_sha}"
+                        )
+
             split_samples[split].append((resolved_path, class_to_idx[label_name]))
+
+    leaked_groups = sorted(g for g, sps in group_splits.items() if len(sps) > 1)
+    if leaked_groups:
+        raise ValueError(
+            f"Split leakage detected in {manifest_path}: {len(leaked_groups)} group_id(s) span multiple splits "
+            f"(sample: {leaked_groups[:5]})."
+        )
+    leaked_shas = sorted(s for s, sps in sha_splits.items() if len(sps) > 1)
+    if leaked_shas:
+        raise ValueError(
+            f"Split leakage detected in {manifest_path}: {len(leaked_shas)} sha256(s) span multiple splits."
+        )
+    leaked_patients = sorted(p for p, sps in patient_splits.items() if len(sps) > 1)
+    if leaked_patients:
+        raise ValueError(
+            f"Patient split leakage detected in {manifest_path}: {len(leaked_patients)} patient(s) span multiple splits."
+        )
+    leaked_parents = sorted(p for p, sps in parent_splits.items() if len(sps) > 1)
+    if leaked_parents:
+        raise ValueError(
+            f"Derivative split leakage detected in {manifest_path}: {len(leaked_parents)} parent_image_id(s) span multiple splits."
+        )
+    contradictory_shas = sorted(s for s, lbls in sha_labels.items() if len(lbls) > 1)
+    if contradictory_shas:
+        raise ValueError(
+            f"Contradictory labels detected for identical sha256 in {manifest_path}: {contradictory_shas[:5]}."
+        )
+    contradictory_ids = sorted(i for i, lbls in image_id_labels.items() if len(lbls) > 1)
+    if contradictory_ids:
+        raise ValueError(
+            f"Contradictory labels detected for identical image_id in {manifest_path}: {contradictory_ids[:5]}."
+        )
+
+    if observed_labels != set(sorted_classes):
+        raise ValueError(
+            f"Selected label_column={label_column!r} observed classes {sorted(observed_labels)} "
+            f"do not match configured class_names {sorted_classes}."
+        )
 
     for split_name, rows in split_samples.items():
         if not rows:
@@ -600,6 +755,11 @@ def _save_stage_checkpoint(
     dataset_version: str,
     raw_config: dict[str, Any],
     history: list[dict[str, Any]],
+    *,
+    experiment_name: str = "",
+    model_version: str = "",
+    preprocessing_fingerprint: str = "",
+    manifest_fingerprint: str = "",
 ) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     payload = {
@@ -617,10 +777,16 @@ def _save_stage_checkpoint(
         "best_metric": best_metric,
         "random_seed": random_seed,
         "dataset_version": dataset_version,
+        "experiment_name": experiment_name,
+        "model_version": model_version,
+        "preprocessing_fingerprint": preprocessing_fingerprint,
+        "manifest_fingerprint": manifest_fingerprint,
         "config": raw_config,
         "history": history,
     }
-    torch.save(payload, path)
+    tmp_path = path.with_suffix(".pt.tmp")
+    torch.save(payload, tmp_path)
+    os.replace(tmp_path, path)
 
 
 def compute_sha256(file_path: Path) -> str:
@@ -727,6 +893,15 @@ def run_pipeline(args: argparse.Namespace) -> dict[str, Any]:
     prepared_root = args.prepared_root or (
         Path(data_cfg["prepared_root"]) if data_cfg.get("prepared_root") else None
     )
+    label_column = str(args.label_column or data_cfg.get("label_column", "label"))
+    allowed_curation = tuple(
+        str(s) for s in data_cfg.get("allowed_curation_statuses", ("research_retained",))
+    )
+    verify_checksums = bool(data_cfg.get("verify_file_checksums", True))
+
+    preprocessing_fingerprint = (
+        compute_sha256(preproc_path) if preproc_path.exists() else _compute_json_fingerprint(vars(preproc_cfg))
+    )
 
     if args.smoke_test:
         smoke_root = out_root if out_root is not None else Path("/tmp/aurora_gpu_smoke")
@@ -738,7 +913,9 @@ def run_pipeline(args: argparse.Namespace) -> dict[str, Any]:
             seed=seed,
         )
         data_source_desc = "synthetic_smoke_test"
+        manifest_fingerprint = "synthetic_smoke_test"
     elif manifest_arg is not None:
+        manifest_fingerprint = compute_sha256(manifest_arg) if manifest_arg.exists() else ""
         dataloaders, class_to_idx, split_counts = build_dataloaders_from_manifest(
             manifest_path=manifest_arg,
             preproc_cfg=preproc_cfg,
@@ -748,6 +925,9 @@ def run_pipeline(args: argparse.Namespace) -> dict[str, Any]:
             num_workers=num_workers,
             pin_memory=pin_memory,
             seed=seed,
+            label_column=label_column,
+            allowed_curation_statuses=allowed_curation,
+            verify_file_checksums=verify_checksums,
         )
         data_source_desc = str(manifest_arg)
     else:
@@ -761,6 +941,7 @@ def run_pipeline(args: argparse.Namespace) -> dict[str, Any]:
         class_to_idx = bundle.class_to_idx
         split_counts = {k: ds.get_class_counts() for k, ds in bundle.datasets.items()}
         data_source_desc = str(preproc_path)
+        manifest_fingerprint = preprocessing_fingerprint
 
     idx_to_class = {idx: name for name, idx in class_to_idx.items()}
     ordered_class_names = tuple(idx_to_class[i] for i in range(len(idx_to_class)))
@@ -796,13 +977,20 @@ def run_pipeline(args: argparse.Namespace) -> dict[str, Any]:
     model = model.to(device)
 
     es_raw = trn_cfg.get("early_stopping", {})
-    es_cfg = EarlyStoppingConfig(
-        enabled=bool(es_raw.get("enabled", True)),
-        monitor=str(es_raw.get("monitor", "val_macro_f1")),
-        patience=int(es_raw.get("patience", 4)),
-        min_delta=float(es_raw.get("min_delta", 0.0005)),
-    )
-    early_stopping = EarlyStopping(es_cfg)
+    base_es_enabled = bool(es_raw.get("enabled", True))
+    base_es_monitor = str(es_raw.get("monitor", "val_macro_f1"))
+    base_es_patience = int(es_raw.get("patience", 4))
+    base_es_min_delta = float(es_raw.get("min_delta", 0.0005))
+
+    def _build_stage_es(stage_raw: dict[str, Any]) -> tuple[EarlyStopping, EarlyStoppingConfig]:
+        st_es = stage_raw.get("early_stopping", {}) if isinstance(stage_raw, dict) else {}
+        cfg = EarlyStoppingConfig(
+            enabled=bool(st_es.get("enabled", base_es_enabled)),
+            monitor=str(st_es.get("monitor", base_es_monitor)),
+            patience=int(st_es.get("patience", base_es_patience)),
+            min_delta=float(st_es.get("min_delta", base_es_min_delta)),
+        )
+        return EarlyStopping(cfg), cfg
 
     stage1_cfg = trn_cfg.get("stage1", {})
     stage2_cfg = trn_cfg.get("stage2", {})
@@ -821,20 +1009,47 @@ def run_pipeline(args: argparse.Namespace) -> dict[str, Any]:
     checksum_path = trained_dir / str(
         ckpt_cfg.get("checksum_manifest_filename", "artifact_checksums.json")
     )
+    model_version = str(ckpt_cfg.get("export_filename", "aurora_mobilenet_v3_large_gpu_v1.pt"))
 
     resume_path = args.resume or (
         Path(trn_cfg["resume_from"]) if trn_cfg.get("resume_from") else None
     )
+    if resume_path is None and not args.overwrite and not args.smoke_test:
+        existing_artifacts = [p for p in (best_ckpt_path, last_ckpt_path, export_path) if p.exists()]
+        if existing_artifacts:
+            raise FileExistsError(
+                f"Refusing to overwrite existing checkpoint artifacts without --overwrite or --resume: "
+                f"{[str(p) for p in existing_artifacts]}"
+            )
+
     resumed_ckpt: dict[str, Any] | None = None
     history: list[dict[str, Any]] = []
-    best_epoch = 1
+    global_best_score: float | None = None
+    global_best_epoch = 1
     global_epoch = 0
 
-    if resume_path is not None and resume_path.exists():
+    if resume_path is not None:
+        if not resume_path.exists():
+            raise FileNotFoundError(f"Resume checkpoint not found: {resume_path}")
         resumed_ckpt = torch.load(resume_path, map_location=device, weights_only=True)
+        ckpt_arch = str(resumed_ckpt.get("architecture", ""))
+        ckpt_num_classes = int(resumed_ckpt.get("num_classes", -1))
+        ckpt_class_to_idx = dict(resumed_ckpt.get("class_to_idx", {}))
+        if ckpt_arch != resolved_arch:
+            raise ValueError(
+                f"Incompatible resume checkpoint architecture {ckpt_arch!r}; expected {resolved_arch!r}."
+            )
+        if ckpt_num_classes != num_classes or ckpt_class_to_idx != class_to_idx:
+            raise ValueError(
+                f"Incompatible resume checkpoint class mapping (num_classes={ckpt_num_classes}, "
+                f"class_to_idx={ckpt_class_to_idx}); expected num_classes={num_classes}, {class_to_idx}."
+            )
+        if resumed_ckpt.get("stage") not in {"stage_1", "stage_2"}:
+            raise ValueError(f"Unsupported resume checkpoint stage: {resumed_ckpt.get('stage')!r}")
         history = list(resumed_ckpt.get("history", []))
-        early_stopping.best_score = resumed_ckpt.get("best_metric")
-        best_epoch = int(resumed_ckpt.get("best_epoch", resumed_ckpt.get("epoch", 1)))
+        raw_best = resumed_ckpt.get("best_metric")
+        global_best_score = float(raw_best) if raw_best is not None else None
+        global_best_epoch = int(resumed_ckpt.get("best_epoch", resumed_ckpt.get("epoch", 1)))
         global_epoch = int(resumed_ckpt.get("epoch", 0))
         logger.info(
             "Loaded safe checkpoint (weights_only=True) from %s (stage=%s, epoch=%d).",
@@ -843,13 +1058,21 @@ def run_pipeline(args: argparse.Namespace) -> dict[str, Any]:
             global_epoch,
         )
 
-    stages_to_run: list[tuple[str, int, float, bool, SchedulerConfig]] = [
+    def _is_global_better(value: float, monitor: str, min_delta: float) -> bool:
+        if global_best_score is None:
+            return True
+        if monitor == "val_loss":
+            return value < (global_best_score - min_delta)
+        return value > (global_best_score + min_delta)
+
+    stages_to_run: list[tuple[str, int, float, bool, SchedulerConfig, dict[str, Any]]] = [
         (
             "stage_1",
             stage1_epochs,
             float(stage1_cfg.get("learning_rate", 1e-3)),
             False,
             _build_stage_scheduler_cfg(stage1_cfg, stage1_epochs),
+            stage1_cfg,
         )
     ]
     if stage2_enabled and stage2_epochs > 0:
@@ -860,16 +1083,37 @@ def run_pipeline(args: argparse.Namespace) -> dict[str, Any]:
                 float(stage2_cfg.get("learning_rate", 1e-4)),
                 bool(stage2_cfg.get("unfreeze_backbone", True)),
                 _build_stage_scheduler_cfg(stage2_cfg, stage2_epochs),
+                stage2_cfg,
             )
         )
+
+    stages_configured = [item[0] for item in stages_to_run]
+    stages_started: list[str] = []
+    stages_completed: list[str] = []
+    stages_skipped: list[str] = []
+    stages_early_stopped: list[str] = []
+    if not (stage2_enabled and stage2_epochs > 0):
+        stages_skipped.append("stage_2")
 
     resumed_stage = resumed_ckpt.get("stage") if resumed_ckpt else None
     resumed_stage_epoch = int(resumed_ckpt.get("stage_epoch", 0)) if resumed_ckpt else 0
     skip_until_stage = resumed_stage is not None
 
-    for stage_name, total_stage_epochs, stage_lr, should_unfreeze, sch_cfg in stages_to_run:
+    for stage_name, total_stage_epochs, stage_lr, should_unfreeze, sch_cfg, st_raw in stages_to_run:
         if skip_until_stage and resumed_stage == "stage_2" and stage_name == "stage_1":
+            stages_skipped.append(stage_name)
             continue
+
+        # When transitioning from Stage 1 to Stage 2 cleanly, initialize Stage 2 from best Stage 1 weights
+        if (
+            stage_name == "stage_2"
+            and resumed_ckpt is None
+            and "stage_1" in stages_started
+            and best_ckpt_path.exists()
+        ):
+            best_s1_payload = torch.load(best_ckpt_path, map_location=device, weights_only=True)
+            model.load_state_dict(best_s1_payload["model_state_dict"])
+            logger.info("Initialized Stage 2 weights from best Stage 1 checkpoint: %s", best_ckpt_path)
 
         if should_unfreeze:
             unfreeze_backbone(model)
@@ -878,6 +1122,7 @@ def run_pipeline(args: argparse.Namespace) -> dict[str, Any]:
             model, lr=stage_lr, weight_decay=weight_decay, name=optimizer_name
         )
         scheduler = build_scheduler(optimizer, sch_cfg, total_stage_epochs)
+        stage_es, stage_es_cfg = _build_stage_es(st_raw)
 
         start_stage_epoch = 1
         if resumed_ckpt is not None and resumed_stage == stage_name:
@@ -887,7 +1132,17 @@ def run_pipeline(args: argparse.Namespace) -> dict[str, Any]:
             start_stage_epoch = resumed_stage_epoch + 1
             resumed_ckpt = None
             skip_until_stage = False
+            if start_stage_epoch > total_stage_epochs:
+                logger.info(
+                    "Resumed %s already completed (%d/%d); advancing.",
+                    stage_name,
+                    resumed_stage_epoch,
+                    total_stage_epochs,
+                )
+                stages_completed.append(stage_name)
+                continue
 
+        stages_started.append(stage_name)
         logger.info(
             "Starting %s | lr=%.6f | total_params=%d | trainable_params=%d | epochs=%d..%d",
             stage_name,
@@ -898,6 +1153,7 @@ def run_pipeline(args: argparse.Namespace) -> dict[str, Any]:
             total_stage_epochs,
         )
 
+        stage_stopped_early = False
         for stage_ep in range(start_stage_epoch, total_stage_epochs + 1):
             global_epoch += 1
             train_stats = _run_epoch(
@@ -933,12 +1189,14 @@ def run_pipeline(args: argparse.Namespace) -> dict[str, Any]:
 
             monitored_val = float(
                 val_stats["macro_f1"]
-                if es_cfg.monitor == "val_macro_f1"
+                if stage_es_cfg.monitor == "val_macro_f1"
                 else val_stats["loss"]
             )
-            is_best = early_stopping.step(monitored_val)
+            stage_es.step(monitored_val)
+            is_best = _is_global_better(monitored_val, stage_es_cfg.monitor, stage_es_cfg.min_delta)
             if is_best:
-                best_epoch = global_epoch
+                global_best_score = monitored_val
+                global_best_epoch = global_epoch
 
             history.append(
                 {
@@ -957,11 +1215,7 @@ def run_pipeline(args: argparse.Namespace) -> dict[str, Any]:
                 }
             )
 
-            best_score = float(
-                early_stopping.best_score
-                if early_stopping.best_score is not None
-                else monitored_val
-            )
+            best_score_to_save = float(global_best_score if global_best_score is not None else monitored_val)
             _save_stage_checkpoint(
                 path=last_ckpt_path,
                 stage_name=stage_name,
@@ -970,8 +1224,8 @@ def run_pipeline(args: argparse.Namespace) -> dict[str, Any]:
                 model=model,
                 optimizer=optimizer,
                 scheduler=scheduler,
-                best_metric=best_score,
-                best_epoch=best_epoch,
+                best_metric=best_score_to_save,
+                best_epoch=global_best_epoch,
                 class_to_idx=class_to_idx,
                 architecture=resolved_arch,
                 num_classes=num_classes,
@@ -980,6 +1234,10 @@ def run_pipeline(args: argparse.Namespace) -> dict[str, Any]:
                 dataset_version=str(exp_cfg.get("dataset_version", "public_data_v1")),
                 raw_config=raw_cfg,
                 history=history,
+                experiment_name=experiment_name,
+                model_version=model_version,
+                preprocessing_fingerprint=preprocessing_fingerprint,
+                manifest_fingerprint=manifest_fingerprint,
             )
             if is_best:
                 _save_stage_checkpoint(
@@ -990,8 +1248,8 @@ def run_pipeline(args: argparse.Namespace) -> dict[str, Any]:
                     model=model,
                     optimizer=optimizer,
                     scheduler=scheduler,
-                    best_metric=best_score,
-                    best_epoch=best_epoch,
+                    best_metric=best_score_to_save,
+                    best_epoch=global_best_epoch,
                     class_to_idx=class_to_idx,
                     architecture=resolved_arch,
                     num_classes=num_classes,
@@ -1000,6 +1258,10 @@ def run_pipeline(args: argparse.Namespace) -> dict[str, Any]:
                     dataset_version=str(exp_cfg.get("dataset_version", "public_data_v1")),
                     raw_config=raw_cfg,
                     history=history,
+                    experiment_name=experiment_name,
+                    model_version=model_version,
+                    preprocessing_fingerprint=preprocessing_fingerprint,
+                    manifest_fingerprint=manifest_fingerprint,
                 )
 
             logger.info(
@@ -1013,16 +1275,21 @@ def run_pipeline(args: argparse.Namespace) -> dict[str, Any]:
                 is_best,
             )
 
-            if early_stopping.should_stop:
+            if stage_es.should_stop:
                 logger.info("Early stopping triggered during %s at global epoch %d.", stage_name, global_epoch)
+                stage_stopped_early = True
+                stages_early_stopped.append(stage_name)
                 break
 
-        if early_stopping.should_stop:
-            break
+        stages_completed.append(stage_name)
+        if stage_stopped_early:
+            logger.info("Stage %s ended early; proceeding to any remaining configured stages.", stage_name)
 
-    # Export best checkpoint
+    # Export best checkpoint atomically
     export_path.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(best_ckpt_path, export_path)
+    export_tmp = export_path.with_suffix(".pt.tmp")
+    shutil.copy2(best_ckpt_path, export_tmp)
+    os.replace(export_tmp, export_path)
 
     # Experiment tracking
     exp_dir = experiments_dir / experiment_name
@@ -1040,25 +1307,38 @@ def run_pipeline(args: argparse.Namespace) -> dict[str, Any]:
     run_metadata_path = exp_dir / "run_metadata.json"
     run_metadata = {
         "experiment_name": experiment_name,
+        "model_version": model_version,
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
         "smoke_test": bool(args.smoke_test),
         "data_source": data_source_desc,
+        "label_column": label_column,
+        "preprocessing_fingerprint": preprocessing_fingerprint,
+        "manifest_fingerprint": manifest_fingerprint,
         "compute": compute_info,
         "architecture": resolved_arch,
         "class_weighting": weighting_strategy,
         "class_weights": class_weights.tolist() if class_weights is not None else None,
         "split_counts": split_counts,
-        "best_epoch": best_epoch,
-        "monitored_metric": es_cfg.monitor,
-        "best_monitored_value": early_stopping.best_score,
+        "best_epoch": global_best_epoch,
+        "monitored_metric": base_es_monitor,
+        "best_monitored_value": global_best_score,
         "epochs_completed": len(history),
-        "stages_completed": sorted({str(item["stage"]) for item in history}),
+        "stages_configured": stages_configured,
+        "stages_started": stages_started,
+        "stages_completed": stages_completed,
+        "stages_skipped": stages_skipped,
+        "stages_early_stopped": stages_early_stopped,
     }
     with run_metadata_path.open("w", encoding="utf-8") as handle:
         json.dump(run_metadata, handle, indent=2)
 
-    # Evaluate best checkpoint
-    best_model, loaded_class_to_idx, _ = load_checkpoint_for_inference(best_ckpt_path, device=device)
+    # Evaluate best checkpoint with SHA-256 verification
+    best_ckpt_sha256 = compute_sha256(best_ckpt_path)
+    best_model, loaded_class_to_idx, _ = load_checkpoint_for_inference(
+        best_ckpt_path,
+        device=device,
+        expected_sha256=best_ckpt_sha256,
+    )
     loaded_idx_to_class = {idx: name for name, idx in loaded_class_to_idx.items()}
     eval_classes = [loaded_idx_to_class[i] for i in range(len(loaded_idx_to_class))]
     eval_split = str(eval_cfg.get("eval_split", "test"))

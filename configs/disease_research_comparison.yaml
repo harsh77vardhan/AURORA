@@ -1,0 +1,32 @@
+status: blocked_pending_readiness_review
+seed: 42
+data:
+  candidate_registry: reports/candidate_datasets/v1/candidate_variants_summary.json
+  legacy_variant: 01_original_baseline_reference
+  required_review: [rights, label_adjudication, subject_groups, overlap_across_sources]
+  partition_roles: [train, model_selection, calibration, internal_test, external_test]
+  group_keys: [subject, duplicate_family, derivative_family]
+  external_holdout: independent_smartphone_capture
+tasks:
+  binary:
+    labels: [Normal, Abnormal]
+    candidate_variants: [04_resolution_balanced_v1, 05_binary_normal_vs_abnormal_v1]
+  multiclass:
+    labels: [Cataract, Conjunctivitis, Eyelid, Normal, Uveitis]
+    candidate_variants: [02_expanded_v1_corpus]
+    restricted_sensitivity_analysis: 06_class_restricted_highres_v1
+comparisons:
+  - metadata_logistic_regression
+  - frozen_mobilenet_v3_large_linear_head
+  - mobilenet_v3_large_limited_finetune
+  - training_only_downscale_blur_brightness_contrast_jitter
+weighting: [unweighted, inverse_frequency_from_training_groups_only]
+preprocessing: aspect_preserving_rgb_letterbox
+evaluation:
+  report: [confusion_counts, per_class_sensitivity, per_class_specificity, macro_f1, roc_auc,
+    pr_auc, brier_score, negative_log_likelihood, reliability_bins, risk_coverage, false_negatives]
+  strata: [source, resolution_band, device, acquisition_site, image_quality]
+  calibration: temperature_scaling_on_calibration_groups
+  ood_comparisons: [max_softmax_baseline, energy_score]
+  interval_method: patient_group_bootstrap
+  operating_thresholds: null

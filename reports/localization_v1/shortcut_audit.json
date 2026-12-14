@@ -1,0 +1,43 @@
+{
+  "train_sampled": 1200,
+  "val_sampled": 989,
+  "source_eye_presence_table": {
+    "aurora_v1_mobile": {
+      "yes": 2064
+    },
+    "aurora_v1_primary": {
+      "yes": 874
+    },
+    "drowsiness_yolo_v4": {
+      "yes": 2526
+    },
+    "household_objects_v4": {
+      "no": 1683
+    },
+    "mrl_eyes_v1": {
+      "yes": 4000
+    }
+  },
+  "source_only_val_accuracy": 1.0,
+  "metadata_logreg_val_accuracy": 0.7958,
+  "metadata_logreg_val_roc_auc": 0.8539,
+  "metadata_tree_d3_val_accuracy": 0.7856,
+  "metadata_tree_d3_val_roc_auc": 0.7335,
+  "min_side_summary": {
+    "yes": {
+      "min": 41,
+      "median": 147.0,
+      "max": 2513
+    },
+    "no": {
+      "min": 320,
+      "median": 640.0,
+      "max": 1080
+    }
+  },
+  "findings": [
+    "Every source_id is 100% pure for eye_present (only household_objects_v4 has eye_present='no'), so source identity alone predicts eye_present with 100% validation accuracy.",
+    "Non-eye negatives (household_objects_v4) have distinct resolution/aspect/chroma distributions compared to mrl_eyes_v1 (~80x80 grayscale) and drowsiness_yolo_v4 (640x640 webcam).",
+    "Hard negatives (non-eye face fragments, brows alone, eyewear without visible eyes, blurred/dark non-eye smartphone photos) are deficient and should be collected before relying on presence metrics."
+  ]
+}

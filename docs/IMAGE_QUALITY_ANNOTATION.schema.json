@@ -1,0 +1,357 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AURORA image quality annotation, version 1",
+  "description": "One annotation record per image in a JSON Lines manifest.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "image_id",
+    "source_id",
+    "source_url",
+    "license_id",
+    "sha256",
+    "patient_group",
+    "duplicate_group",
+    "parent_image_id",
+    "synthetic",
+    "synthetic_method",
+    "capture_modality",
+    "device_group",
+    "width",
+    "height",
+    "eye_present",
+    "eye_bbox_xyxy",
+    "visibility",
+    "quality_grade",
+    "blur_type",
+    "exposure_issue",
+    "glare",
+    "obstruction",
+    "partial_crop",
+    "eye_closed",
+    "eligibility",
+    "eligibility_task",
+    "annotation_method",
+    "annotation_guideline_version",
+    "reviewer_role",
+    "reviewer_agreement",
+    "split"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "image_id": {
+      "$ref": "#/$defs/nonempty_string"
+    },
+    "source_id": {
+      "$ref": "#/$defs/nonempty_string"
+    },
+    "source_url": {
+      "type": "string",
+      "format": "uri"
+    },
+    "license_id": {
+      "description": "Identifier in the source license registry.",
+      "$ref": "#/$defs/nonempty_string"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "maxLength": 64,
+      "minLength": 64
+    },
+    "patient_group": {
+      "$ref": "#/$defs/nullable_identifier"
+    },
+    "duplicate_group": {
+      "$ref": "#/$defs/nullable_identifier"
+    },
+    "parent_image_id": {
+      "$ref": "#/$defs/nullable_identifier"
+    },
+    "synthetic": {
+      "type": "boolean"
+    },
+    "synthetic_method": {
+      "description": "Versioned generator or transformation recipe, including parameters or a reference to them.",
+      "$ref": "#/$defs/nullable_identifier"
+    },
+    "capture_modality": {
+      "enum": [
+        "smartphone_external_eye",
+        "other_external_eye",
+        "full_face",
+        "non_eye_photo",
+        "unsupported_imaging",
+        "unknown"
+      ]
+    },
+    "device_group": {
+      "$ref": "#/$defs/nullable_identifier"
+    },
+    "width": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "height": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "eye_present": {
+      "$ref": "#/$defs/ternary"
+    },
+    "eye_bbox_xyxy": {
+      "description": "Target eye box in oriented image pixels. Left and top are inclusive. Right and bottom are exclusive.",
+      "type": [
+        "array",
+        "null"
+      ],
+      "prefixItems": [
+        {
+          "type": "integer",
+          "minimum": 0
+        },
+        {
+          "type": "integer",
+          "minimum": 0
+        },
+        {
+          "type": "integer",
+          "minimum": 1
+        },
+        {
+          "type": "integer",
+          "minimum": 1
+        }
+      ],
+      "minItems": 4,
+      "maxItems": 4
+    },
+    "visibility": {
+      "enum": [
+        "adequate",
+        "inadequate",
+        "unknown"
+      ]
+    },
+    "quality_grade": {
+      "enum": [
+        "high",
+        "medium",
+        "low",
+        "unknown"
+      ]
+    },
+    "blur_type": {
+      "enum": [
+        "none",
+        "motion",
+        "defocus",
+        "mixed",
+        "unspecified",
+        "unknown"
+      ]
+    },
+    "exposure_issue": {
+      "enum": [
+        "none",
+        "underexposed",
+        "overexposed",
+        "mixed",
+        "unspecified",
+        "unknown"
+      ]
+    },
+    "glare": {
+      "$ref": "#/$defs/ternary"
+    },
+    "obstruction": {
+      "$ref": "#/$defs/ternary"
+    },
+    "partial_crop": {
+      "$ref": "#/$defs/ternary"
+    },
+    "eye_closed": {
+      "$ref": "#/$defs/ternary"
+    },
+    "eligibility": {
+      "enum": [
+        "usable",
+        "unusable",
+        "uncertain"
+      ]
+    },
+    "eligibility_task": {
+      "description": "Versioned identifier for the intended capture and screening task.",
+      "$ref": "#/$defs/nonempty_string"
+    },
+    "annotation_method": {
+      "enum": [
+        "manual",
+        "synthetic_recipe",
+        "imported",
+        "mixed",
+        "unknown"
+      ]
+    },
+    "annotation_guideline_version": {
+      "$ref": "#/$defs/nonempty_string"
+    },
+    "reviewer_role": {
+      "enum": [
+        "qualified_reviewer",
+        "trained_annotator",
+        "mixed",
+        "none",
+        "unknown"
+      ]
+    },
+    "reviewer_agreement": {
+      "enum": [
+        "single_review",
+        "agreed",
+        "adjudicated",
+        "disagreed",
+        "unknown"
+      ]
+    },
+    "split": {
+      "enum": [
+        "unassigned",
+        "train",
+        "validation",
+        "internal_test",
+        "external_test"
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "synthetic": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "synthetic_method": {
+            "$ref": "#/$defs/nonempty_string"
+          },
+          "split": {
+            "enum": [
+              "unassigned",
+              "train",
+              "validation",
+              "internal_test"
+            ]
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "synthetic_method": {
+            "type": "null"
+          },
+          "parent_image_id": {
+            "type": "null"
+          },
+          "annotation_method": {
+            "enum": [
+              "manual",
+              "imported",
+              "mixed",
+              "unknown"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eye_present": {
+            "enum": [
+              "no",
+              "unknown"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "eye_bbox_xyxy": {
+            "type": "null"
+          },
+          "visibility": {
+            "const": "unknown"
+          },
+          "eye_closed": {
+            "const": "unknown"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eligibility": {
+            "const": "usable"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "eye_present": {
+            "const": "yes"
+          },
+          "visibility": {
+            "const": "adequate"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "reviewer_agreement": {
+            "const": "disagreed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "eligibility": {
+            "const": "uncertain"
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "nonempty_string": {
+      "type": "string",
+      "minLength": 1
+    },
+    "nullable_identifier": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/nonempty_string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "ternary": {
+      "enum": [
+        "yes",
+        "no",
+        "unknown"
+      ]
+    }
+  }
+}
