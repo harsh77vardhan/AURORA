@@ -51,6 +51,8 @@ def main():
             image_size=model.config.image_size, hard_negative_ids=hard,
         )
         counts = report["splits"][args.split]["coverage"]
+        if args.split == "external_test" and not counts.get("phone_box"):
+            raise ValueError("External holdout requires reviewed smartphone eye boxes")
         if not counts.get("negative") or not (counts.get("phone_box") or counts.get("other_box")):
             raise ValueError("Holdout must include reviewed non-eye negatives and reference boxes")
         loader = DataLoader(Subset(dataset, retained), batch_size=8, shuffle=False)
@@ -60,9 +62,9 @@ def main():
             "checkpoint": artifact, "frozen_detector_config": asdict(model.config),
             "coverage": counts, "metrics": evaluate(model, loader, failure_limit=12),
         }
+        encoded = json.dumps(evidence, indent=2, allow_nan=False) + "\n"
         with args.output.open("x", encoding="utf-8") as file:
-            json.dump(evidence, file, indent=2, allow_nan=False)
-            file.write("\n")
+            file.write(encoded)
     except (OSError, ValueError, TypeError, ImportError, RuntimeError) as error:
         parser.error(str(error))
 
