@@ -1,7 +1,16 @@
 import { questions, scenarios } from "./content.js";
 import { SAMPLE_URL } from "./photo.js";
 
-// Views interpolate only application copy, fixed IDs and paths, and browser-created blob URLs.
+// Views interpolate only application copy, fixed IDs and paths, browser-created blob URLs, and escaped backend strings.
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 export function icon(name, className = "") {
   return `<svg class="icon ${className}" aria-hidden="true"><use href="./assets/icons.svg#${name}"></use></svg>`;
 }
@@ -80,8 +89,7 @@ function rail(t, current) {
 }
 
 function urgent(t) {
-  return infoBox(t.urgentTitle, t.urgentNote, "alert",
-    `<a class="text-link" href="https://www.nhs.uk/conditions/vision-loss/" target="_blank" rel="noreferrer">${t.careSource}</a>`);
+  return infoBox(t.urgentTitle, t.urgentNote, "alert", `<p class="urgent-subnote">${t.careSource}</p>`);
 }
 
 function tips(t) {
@@ -208,42 +216,260 @@ function photoStatus(state, t) {
 
 function prepareView(state, t) {
   const sample = Boolean(state.sample);
+  const screening = state.draft.screening;
+  const submitting = !sample && screening?.status === "submitting";
+  const progress = Math.min(100, Math.max(0, Number(screening?.progress || 0)));
+  const hasPhoto = Boolean(state.draft.photoBlob || state.draft.photo);
+  const progressText = hasPhoto && progress < 100
+    ? t.uploadProgress.replace("{percent}", progress)
+    : t.analyzing;
+
   return layout(t, 2, `
     ${heading(sample ? t.samplePreparation : t.preparation, sample ? t.samplePrepIntro : t.prepIntro, sample ? t.sampleCase : "")}
     <ul class="status-list">
       <li><span class="tile">${icon("photo")}</span><div><strong>${t.photoUsability}</strong><p>${photoStatus(state, t)}</p></div></li>
       <li><span class="tile tile-lavender">${icon("file")}</span><div><strong>${t.summaryStatus}</strong><p>${sample ? t.prepSample : t.prepPersonal}</p></div></li>
     </ul>
-    ${actions(button(t.back, "prepare-back", { symbol: "back" }), button(t.viewGuidance, "result", { tone: "primary", after: "forward" }))}
+    ${submitting ? `<div class="upload-progress" role="status" aria-live="polite">
+      <p class="upload-progress-label">${progressText}</p>
+      <progress max="100" value="${progress}" aria-label="${t.screeningSubmitting}"></progress>
+    </div>` : ""}
+    ${sample
+      ? actions(button(t.back, "prepare-back", { symbol: "back" }), button(t.viewGuidance, "result", { tone: "primary", after: "forward" }))
+      : actions(
+          button(t.back, "prepare-back", { symbol: "back" }),
+          submitting
+            ? button(t.screeningSubmitting, "retry-screening", { tone: "primary", disabled: true })
+            : screening?.status === "success" || screening?.status === "error"
+              ? button(t.viewGuidance, "result", { tone: "primary", after: "forward" })
+              : button(t.submitScreening, "retry-screening", { tone: "primary", after: "forward" }),
+        )}
   `);
+}
+
+function normalizeBackendOutcome(result) {
+  if (!result || typeof result !== "object") return "UNABLE_TO_ASSESS";
+  const raw = String(result.outcome || result.triage_band || "").toUpperCase();
+  if (raw === "RED" || raw === "UNABLE_TO_ASSESS" || raw === "EXPERIMENTAL_RESEARCH_ONLY" || raw === "GREEN" || raw === "YELLOW") return raw;
+  return "UNABLE_TO_ASSESS";
+}
+
+function getQualityStatus(result) {
+  const q = result?.quality;
+  if (q && typeof q === "object") return String(q.status || "").toUpperCase();
+  return String(q || result?.quality_gate?.status || "").toUpperCase();
+}
+
+function getFeedbackLists(result) {
+  const problems = Array.isArray(result?.quality?.problems)
+    ? result.quality.problems
+    : Array.isArray(result?.problems)
+      ? result.problems
+      : Array.isArray(result?.quality_gate?.problems) ? result.quality_gate.problems : [];
+  const instructions = Array.isArray(result?.quality?.instructions)
+    ? result.quality.instructions
+    : Array.isArray(result?.instructions)
+      ? result.instructions
+      : Array.isArray(result?.quality_gate?.instructions) ? result.quality_gate.instructions : [];
+  return {
+    problems: problems.filter((item) => typeof item === "string" && item.trim()),
+    instructions: instructions.filter((item) => typeof item === "string" && item.trim()),
+  };
+}
+
+function isResearchResult(result) {
+  return Boolean(result?.disease_inference_ran || result?.research_mode_enabled) && getQualityStatus(result) === "ACCEPT";
 }
 
 function guidance(state, t, loc) {
   const sample = scenarios[state.sample];
-  return sample
-    ? { title: loc(sample.title), summary: loc(sample.detail), nextTitle: loc(sample.nextTitle), nextText: loc(sample.nextText) }
-    : { title: t.personalResultTitle, summary: t.personalResultText, nextTitle: t.next, nextText: t.personalNext };
+  if (sample) {
+    return {
+      bandClass: `band-${state.sample}`,
+      icon: sample.icon,
+      bandText: loc(sample.label),
+      title: loc(sample.title),
+      summary: loc(sample.detail),
+      nextTitle: loc(sample.nextTitle),
+      nextText: loc(sample.nextText),
+      tileIcon: "clinic",
+      experimental: false,
+      problems: [],
+      instructions: [],
+    };
+  }
+
+  if (state.draft.urgentBypass) {
+    return {
+      bandClass: "band-red",
+      icon: "alert",
+      bandText: t.urgentRedLabel,
+      title: t.urgentBypassTitle,
+      summary: t.urgentBypassSummary,
+      nextTitle: t.urgentBypassNextTitle,
+      nextText: t.urgentBypassNextText,
+      tileIcon: "alert",
+      experimental: false,
+      urgentBypass: true,
+      problems: [],
+      instructions: [],
+    };
+  }
+
+  const screening = state.draft.screening;
+  if (screening?.status === "error") {
+    const isOffline = screening.error?.kind === "offline" || !navigator.onLine;
+    return {
+      bandClass: "band-unable",
+      icon: "alert",
+      bandText: t.serverUnavailableBadge,
+      title: t.serverUnavailableTitle,
+      summary: isOffline ? t.offlineScreeningText : t.serverUnavailableText,
+      nextTitle: t.unableNextTitle,
+      nextText: t.unableNextText,
+      tileIcon: "info",
+      experimental: false,
+      serverError: true,
+      problems: [],
+      instructions: [],
+    };
+  }
+
+  if (screening?.status === "success" && screening.result) {
+    const res = screening.result;
+    const outcome = normalizeBackendOutcome(res);
+    const research = isResearchResult(res);
+    const { problems, instructions } = getFeedbackLists(res);
+
+    const gObj = res.guidance && typeof res.guidance === "object" ? res.guidance : null;
+    const gTitle = gObj?.title || res.title;
+    const gSummary = gObj?.summary || res.summary || res.message;
+    const gNext = gObj?.next_step || gObj?.emergency_guidance || gObj?.retake_guidance || res.next_text || (typeof res.guidance === "string" ? res.guidance : "");
+
+    if (outcome === "RED") {
+      return {
+        bandClass: "band-red",
+        icon: "alert",
+        bandText: t.urgentRedLabel,
+        title: gTitle ? escapeHtml(gTitle) : t.backendRedTitle,
+        summary: gSummary ? escapeHtml(gSummary) : t.backendRedSummary,
+        nextTitle: res.next_title ? escapeHtml(res.next_title) : t.backendRedNextTitle,
+        nextText: gNext ? escapeHtml(gNext) : t.backendRedNextText,
+        tileIcon: "alert",
+        experimental: research,
+        problems,
+        instructions,
+      };
+    }
+
+    if (research && (outcome === "EXPERIMENTAL_RESEARCH_ONLY" || outcome === "GREEN" || outcome === "YELLOW")) {
+      const isGreen = outcome === "GREEN";
+      return {
+        bandClass: isGreen ? "band-green" : "band-yellow",
+        icon: isGreen ? "check" : "clock",
+        bandText: isGreen ? t.greenBandLabel : t.yellowBandLabel,
+        title: gTitle ? escapeHtml(gTitle) : t.researchResultTitle,
+        summary: gSummary ? escapeHtml(gSummary) : t.researchResultNote,
+        nextTitle: res.next_title ? escapeHtml(res.next_title) : t.next,
+        nextText: gNext ? escapeHtml(gNext) : t.personalNext,
+        tileIcon: "clinic",
+        experimental: true,
+        problems,
+        instructions,
+      };
+    }
+
+    // UNABLE_TO_ASSESS or any unvalidated fallback
+    return {
+      bandClass: "band-unable",
+      icon: "info",
+      bandText: t.unableBand,
+      title: gTitle ? escapeHtml(gTitle) : t.unableTitle,
+      summary: gSummary ? escapeHtml(gSummary) : t.unableDefaultSummary,
+      nextTitle: res.next_title ? escapeHtml(res.next_title) : t.unableNextTitle,
+      nextText: gNext ? escapeHtml(gNext) : t.unableNextText,
+      tileIcon: "info",
+      experimental: false,
+      unable: true,
+      problems,
+      instructions,
+    };
+  }
+
+  return {
+    bandClass: "band-unable",
+    icon: "info",
+    bandText: t.unableBand,
+    title: t.unableTitle,
+    summary: t.unableDefaultSummary,
+    nextTitle: t.unableNextTitle,
+    nextText: t.unableNextText,
+    tileIcon: "info",
+    experimental: false,
+    unable: true,
+    problems: [],
+    instructions: [],
+  };
 }
 
-function bandTag(state, t, loc) {
-  const sample = scenarios[state.sample];
-  if (!sample) return `<span class="label label-neutral">${icon("info")}${t.noBand}</span>`;
-  return `<span class="label band-label band-${state.sample}">${icon(sample.icon)}${loc(sample.label)}</span>`;
+function bandTag(state, t, loc, data = guidance(state, t, loc)) {
+  return `<span class="label band-label ${data.bandClass}">${icon(data.icon)}${data.bandText}</span>`;
+}
+
+function renderFeedbackList(title, items) {
+  if (!items.length) return "";
+  return `<div class="feedback-block"><strong>${title}</strong><ul class="feedback-list">${items.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul></div>`;
 }
 
 function resultView(state, t, loc) {
   const data = guidance(state, t, loc);
+  const sample = Boolean(state.sample);
+  const showChemicalNote = data.urgentBypass && state.draft.answers.chemical === "yes";
+
+  const labels = [
+    bandTag(state, t, loc, data),
+    sample ? sampleTag(t) : "",
+    data.experimental ? `<span class="label label-experimental">${icon("info")}${t.experimentalBadge}</span>` : "",
+  ].filter(Boolean).join("");
+
+  let actionButtons;
+  if (sample) {
+    actionButtons = actions(button(t.back, "prepare", { symbol: "back" }), button(t.viewReport, "report", { tone: "primary", after: "forward" }));
+  } else if (data.urgentBypass) {
+    actionButtons = actions(button(t.editAnswers, "edit-answers", { symbol: "back" }), button(t.viewReport, "report", { tone: "primary", after: "forward" }));
+  } else if (data.serverError) {
+    actionButtons = actions(
+      button(t.retryBtn, "retry-screening", { tone: "primary", after: "forward" }),
+      button(t.retakePhotoBtn, "retake", { symbol: "camera" }),
+      button(t.viewReport, "report", { tone: "quiet" }),
+    );
+  } else if (data.unable) {
+    actionButtons = actions(
+      button(t.retakePhotoBtn, "retake", { tone: "primary", symbol: "camera" }),
+      button(t.retryCheckBtn, "retry-screening", { tone: "secondary" }),
+      button(t.viewReport, "report", { tone: "quiet" }),
+    );
+  } else {
+    actionButtons = actions(button(t.back, "prepare", { symbol: "back" }), button(t.viewReport, "report", { tone: "primary", after: "forward" }));
+  }
+
   return layout(t, 2, `
-    ${heading(data.title, data.summary, state.sample ? t.sampleResult : t.stepTitles[2])}
-    <div class="result-labels">${bandTag(state, t, loc)}${state.sample ? sampleTag(t) : ""}</div>
-    <div class="guidance ${state.sample ? `band-${state.sample}` : "band-neutral"}">
-      <span class="tile">${icon("clinic")}</span><div>
+    ${data.urgentBypass ? `<div class="urgent-banner" role="alert">${icon("alert")}<span>${t.urgentBypassBanner}</span></div>` : ""}
+    ${heading(data.title, data.summary, sample ? t.sampleResult : t.stepTitles[2])}
+    <div class="result-labels">${labels}</div>
+    <div class="guidance ${data.bandClass}">
+      <span class="tile">${icon(data.tileIcon)}</span><div>
         <h2>${data.nextTitle}</h2>
         <p>${data.nextText}</p>
+        ${showChemicalNote ? `<p class="urgent-chemical-note"><strong>${t.urgentChemicalNote}</strong></p>` : ""}
+        ${renderFeedbackList(t.unableProblemsTitle, data.problems)}
+        ${renderFeedbackList(t.unableInstructionsTitle, data.instructions)}
       </div>
     </div>
+    ${data.urgentBypass ? `<p class="result-reminder">${icon("shield")}${t.urgentOfflineNote}</p>` : ""}
+    ${data.experimental ? `<p class="result-reminder">${icon("info")}${t.researchResultNote}</p>` : ""}
     <p class="result-reminder">${icon("info")}${t.reminder}</p>
-    ${actions(button(t.back, "prepare", { symbol: "back" }), button(t.viewReport, "report", { tone: "primary", after: "forward" }))}
+    ${actionButtons}
   `, `<aside class="side-notes side-safety">${urgent(t)}</aside>`);
 }
 
@@ -253,6 +479,7 @@ function reportView(state, t, loc) {
   return layout(t, 2, `
     ${heading(state.sample ? t.sampleReportTitle : t.reportTitle, t.reportIntro)}
     ${state.sample ? sampleTag(t) : ""}
+    ${data.experimental ? `<span class="label label-experimental">${icon("info")}${t.experimentalBadge}</span>` : ""}
     <div class="report-body"><div class="report-section"><h2>${t.reportAnswers}</h2>
       <dl class="detail-list">${questions.map((item) => {
         const selected = [].concat(answers[item.id] ?? []);
@@ -261,7 +488,7 @@ function reportView(state, t, loc) {
       }).join("")}</dl>
     </div>
     <div class="report-section"><h2>${t.reportPhoto}</h2><p>${photoStatus(state, t)}</p></div>
-    <div class="report-section"><h2>${t.reportGuidance}</h2>${bandTag(state, t, loc)}<p>${data.nextText}</p></div>
+    <div class="report-section"><h2>${t.reportGuidance}</h2>${bandTag(state, t, loc, data)}<p>${data.nextText}</p></div>
     </div>
     <div class="report-tools">
       ${button(t.saveReport, "save-report", { symbol: "file" })}
@@ -273,10 +500,13 @@ function reportView(state, t, loc) {
 }
 
 function referralView(state, t) {
+  const isUrgent = state.sample === "red"
+    || state.draft.urgentBypass
+    || normalizeBackendOutcome(state.draft.screening?.result) === "RED";
   return layout(t, 2, `
     ${heading(t.referralTitle, t.referralIntro, t.preview)}
     <dl class="detail-list referral-details">
-      <div><dt>${t.providerType}</dt><dd>${state.sample === "red" ? t.urgentClinic : t.clinic}</dd></div>
+      <div><dt>${t.providerType}</dt><dd>${isUrgent ? t.urgentClinic : t.clinic}</dd></div>
       <div><dt>${t.provider}</dt><dd>${t.providerPlaceholder}</dd></div>
       <div><dt>${t.booking}</dt><dd>${t.bookingUnavailable}</dd></div>
     </dl>

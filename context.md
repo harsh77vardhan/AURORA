@@ -2,7 +2,7 @@
 
 Updated 4 December 2026. Start here when resuming or handing off Aurora. For full persistent project context, verified status, git branch reconciliation, and contributor rules, also read [AGENTS.md](AGENTS.md), [docs/CURRENT_STATUS.md](docs/CURRENT_STATUS.md), and [docs/ENGINEERING_HANDOVER.md](docs/ENGINEERING_HANDOVER.md).
 
-> **Integration Status:** On `integrate/phase-4.1-and-public-data`, the frontend PWA (`75fcd2c..b976e3d`), Phase 4 ML baseline (`stabilize/phase-4.1-repo-handover` `33d05e1`), and `v1` public-data audit pipeline (`origin/main` `992ab9b`, `src/aurora/public_data/`, `reports/public_data/v1/`) are unified in one repository.
+> **Integration Status:** On `feature/round-4-backend-integration` (branched from merged `main` `a39f414`), the bilingual PWA (`frontend/`), Phase 4 ML baseline (`src/aurora/models/`), `v1` public-data audit pipeline (`src/aurora/public_data/`), and Round 4 FastAPI backend + deterministic safety router (`backend/app/`, `configs/safety_rules.yaml`, `frontend/src/{api,config,safety}.js`) are integrated in one repository.
 
 ## What Aurora is
 
@@ -34,8 +34,10 @@ Open [http://127.0.0.1:4173](http://127.0.0.1:4173). Use **Explore sample result
 | `frontend/src/app.js` | Tab session, navigation, camera lifecycle, and install flow |
 | `frontend/src/content.js`, `frontend/src/views.js` | Bilingual copy, question and sample definitions, and reusable view components |
 | `frontend/src/photo.js` | Local file checks, video constraints, and frame capture |
+| `frontend/src/api.js`, `frontend/src/config.js`, `frontend/src/safety.js` | Backend API client (`XMLHttpRequest` progress), runtime `apiBaseUrl` config, and offline red-flag evaluation |
 | `frontend/manifest.webmanifest`, `frontend/sw.js` | PWA metadata, icon entries, and offline app shell |
-| `backend/` | Placeholder for a future inference API |
+| `backend/app/`, `backend/tests/` | FastAPI screening & quality-gate service, fail-closed adapters, and backend tests |
+| `configs/safety_rules.yaml` | Externalized urgent red-flag rules and bilingual (`en`/`hi`) guidance (`DRAFT_FOR_CLINICAL_REVIEW`) |
 | `configs/dataset_config.yaml`, `configs/preprocessing_config.yaml` | Dataset roles and preprocessing settings |
 | `src/aurora/data/`, `scripts/prepare_dataset.py` | Data loading and transforms, cleaning, duplicate isolation, and split preparation |
 | `docs/`, `reports/` | EDA, preprocessing, dataset decisions, and evaluation evidence |
