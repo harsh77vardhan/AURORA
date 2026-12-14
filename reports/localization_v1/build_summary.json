@@ -1,0 +1,34 @@
+{
+  "total_collected": 11148,
+  "exact_duplicates_dropped": 1,
+  "final_retained": 11147,
+  "source_stats": {
+    "drowsiness_yolo_v4": {
+      "collapsed_rf_variants": 1720,
+      "retained_full_face_2box": 1041,
+      "skipped_zero_eye_boxes": 1144,
+      "skipped_gt2_eye_boxes": 22,
+      "retained_single_eye_bbox": 1486
+    },
+    "mrl_eyes_v1": {
+      "closed_eyes": 2000,
+      "open_eyes": 2000,
+      "retained": 4000
+    },
+    "household_objects_v4": {
+      "excluded_glasses_class": 50,
+      "retained": 1683
+    },
+    "aurora_public_v1": {
+      "skipped_invalid_image": 13,
+      "retained": 2938
+    }
+  },
+  "cluster_stats": {
+    "total_components": 5988,
+    "dhash_edges": 73515,
+    "locked_split_conflicts": 14
+  },
+  "output_jsonl": "data/localization_prepared/v1/annotations.jsonl",
+  "images_dir": "data/localization_prepared/v1/images"
+}

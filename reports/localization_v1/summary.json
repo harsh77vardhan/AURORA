@@ -1,0 +1,49 @@
+{
+  "valid": true,
+  "error_count": 0,
+  "sample_errors": [],
+  "cross_split_leaks": {
+    "patient_group": 0,
+    "duplicate_group": 0,
+    "sha256": 0,
+    "dhash_le_3": 0
+  },
+  "counts": {
+    "total_records": 11147,
+    "by_split": {
+      "validation": 989,
+      "train": 9177,
+      "internal_test": 981
+    },
+    "by_source": {
+      "aurora_v1_mobile": 2064,
+      "aurora_v1_primary": 874,
+      "drowsiness_yolo_v4": 2526,
+      "mrl_eyes_v1": 4000,
+      "household_objects_v4": 1683
+    },
+    "by_eye_present": {
+      "yes": 9464,
+      "no": 1683
+    },
+    "by_has_bbox": {
+      "False": 9662,
+      "True": 1485
+    },
+    "by_modality": {
+      "other_external_eye": 8423,
+      "full_face": 1041,
+      "non_eye_photo": 1683
+    },
+    "by_eye_closed": {
+      "unknown": 4657,
+      "yes": 3852,
+      "no": 2638
+    },
+    "by_license": {
+      "MIT": 6273,
+      "CC-BY-4.0": 874,
+      "CC0-1.0": 4000
+    }
+  }
+}
