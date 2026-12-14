@@ -89,6 +89,9 @@ data/quality_gate/
 data/public_archives/
 data/public_raw/
 data/public_prepared/
+data/localization_archives/
+data/localization_raw/
+data/localization_prepared/
 reports/intake/
 
 # Model checkpoints & weights
