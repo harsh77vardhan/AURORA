@@ -1,0 +1,201 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AURORA capture research response v1",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "screening_authorized": {
+      "const": false
+    },
+    "scope": {
+      "const": "technical_capture_research"
+    },
+    "timing_scope": {
+      "enum": [
+        "includes_decode",
+        "excludes_decode"
+      ]
+    },
+    "box_coordinates": {
+      "const": "exif_oriented_pixel_edges_xyxy"
+    },
+    "capture": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "enum": [
+            "REJECT",
+            "RETAKE",
+            "UNCERTAIN"
+          ]
+        },
+        "eye_status": {
+          "enum": [
+            "not_evaluated",
+            "unavailable",
+            "uncertain",
+            "not_eye",
+            "eye_detected"
+          ]
+        },
+        "measurements": {
+          "type": "object"
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "instructions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "uncertainty": {
+          "type": "string"
+        },
+        "processing_ms": {
+          "type": "number",
+          "minimum": 0
+        },
+        "provisional": {
+          "const": true
+        },
+        "eye_bbox": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "minItems": 4,
+              "maxItems": 4
+            }
+          ]
+        },
+        "visibility": {
+          "const": "unknown"
+        }
+      },
+      "required": [
+        "status",
+        "eye_status",
+        "measurements",
+        "problems",
+        "instructions",
+        "uncertainty",
+        "processing_ms",
+        "provisional",
+        "eye_bbox",
+        "visibility"
+      ]
+    },
+    "models": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "eye_localization": {
+          "$ref": "#/$defs/model"
+        },
+        "learned_quality": {
+          "$ref": "#/$defs/model"
+        }
+      },
+      "required": [
+        "eye_localization",
+        "learned_quality"
+      ]
+    }
+  },
+  "required": [
+    "schema_version",
+    "screening_authorized",
+    "scope",
+    "timing_scope",
+    "box_coordinates",
+    "capture",
+    "models"
+  ],
+  "$defs": {
+    "artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "architecture": {
+          "type": "string"
+        },
+        "model_version": {
+          "type": "string"
+        },
+        "experiment_id": {
+          "type": "string"
+        },
+        "data_kind": {
+          "enum": [
+            "synthetic",
+            "reviewed_research",
+            "external_experimental"
+          ]
+        },
+        "verification": {
+          "enum": [
+            "integrity_verified",
+            "research_approved"
+          ]
+        },
+        "approval_reference": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "sha256",
+        "architecture",
+        "model_version",
+        "experiment_id",
+        "data_kind",
+        "verification",
+        "approval_reference"
+      ]
+    },
+    "model": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "available": {
+          "type": "boolean"
+        },
+        "artifact": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/artifact"
+            }
+          ]
+        }
+      },
+      "required": [
+        "available",
+        "artifact"
+      ]
+    }
+  }
+}

@@ -1,0 +1,11 @@
+# Experimental thresholds, NOT clinically validated.
+max_bytes: 10000000
+max_pixels: 16000000
+min_side: 224
+analysis_max_side: 512
+min_brightness: 35
+max_brightness: 220
+min_contrast: 12
+min_sharpness: 35
+max_dark_fraction: 0.65
+max_bright_fraction: 0.45
