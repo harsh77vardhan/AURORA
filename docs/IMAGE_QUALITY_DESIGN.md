@@ -13,7 +13,7 @@ The pipeline measures the full image, validates the detector response, then chec
 | `REJECT` | File validation failed or an injected detector explicitly returned `not_eye`. |
 | `UNCERTAIN` | Eye presence or visibility remains unestablished. Whole-image measurements can give capture hints. |
 | `RETAKE` | A candidate region failed one or more provisional resolution, exposure, contrast or sharpness checks. |
-| `ACCEPT` | A trusted injected detector would need to establish visibility and the heuristic thresholds would need to pass. Existing synthetic tests exercise this interface path. The included OpenCV adapter has no route to this outcome. |
+| `ACCEPT` | Available only in an explicit synthetic research demonstration when the mock visibility and heuristic checks pass. The normal checker and versioned backend entry points withhold this outcome even if an adapter claims visibility. |
 
 The optional `eye_bbox` uses half-open integer `[left, top, right, bottom]` bounds in the original-resolution EXIF-oriented image. Resized detector bounds are mapped outward using each axis's actual scale. The JSON `visibility` field remains `unknown` with the experimental detector. Detector scores are uncalibrated and are omitted.
 
@@ -73,4 +73,4 @@ The shared-feature experimental detector uses the same EyeDetector interface and
 
 ## Round 4 research integration
 
-The detector pilot checks annotation schema and source permissions before training. The optional learned quality predictor adds scoped measurements while the existing gate retains authority over retake and eligibility decisions. [Evaluation and CPU evidence](ROUND_4_AI_EVALUATION.md) · [Dataset readiness and pilot prerequisites](ROUND_4_DATA_READINESS.md)
+The detector pilot checks annotation schema and source permissions before training. The optional learned quality predictor adds scoped measurements while the existing gate retains authority over retake and eligibility decisions. [Evaluation and CPU evidence](ROUND_4_AI_EVALUATION.md) · [Dataset readiness and pilot prerequisites](ROUND_4_DATA_READINESS.md) · [Backend capture contract](ROUND_4_CAPTURE_INTEGRATION.md)

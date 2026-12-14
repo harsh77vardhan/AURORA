@@ -77,7 +77,7 @@ class Round4QualityTests(unittest.TestCase):
                 "capture_modality": "smartphone_external_eye", "patient_group": "mock-group",
                 "duplicate_group": None, "device_group": None, "split": "train",
                 "partial_crop": "no", "obstruction": "unknown", "eye_closed": "unknown",
-                "reviewer_agreement": "agreed",
+                "reviewer_agreement": "agreed", "annotation_method": "manual",
             }
             manifest = root / "manifest.jsonl"
             manifest.write_text(json.dumps(row) + "\n")

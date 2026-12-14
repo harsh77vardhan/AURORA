@@ -130,3 +130,32 @@ def audit_dataset(manifest, image_root, registry, *, execution="local"):
         raise ValueError("Manifest changed during the dataset audit")
     report["minimum_coverage_met"] = not report["blockers"]
     return report, selected
+
+
+def orient_reviewed_box(box, *, original_size, exif_orientation, format_name="xyxy"):
+    """Transform a reviewed source box into oriented half-open integer pixel bounds."""
+    import math
+
+    width, height = original_size
+    if any(type(v) is not int or v < 1 for v in (width, height)):
+        raise ValueError("Original raster dimensions must be positive integers")
+    if type(exif_orientation) is not int or not 1 <= exif_orientation <= 8:
+        raise ValueError("EXIF orientation must be an integer from 1 through 8")
+    left, top, right, bottom = box
+    if not all(type(value) in (int, float) and math.isfinite(value) for value in box):
+        raise ValueError("Bounding-box edges must be finite")
+    if format_name == "xywh":
+        right, bottom = left + right, top + bottom
+    elif format_name != "xyxy":
+        raise ValueError("Use xyxy pixel edges or COCO xywh")
+    if not (0 <= left < right <= width and 0 <= top < bottom <= height):
+        raise ValueError("Source box lies outside the original raster or is degenerate")
+
+    def orient(x, y):
+        return (
+            (x, y), (width - x, y), (width - x, height - y), (x, height - y),
+            (y, x), (height - y, x), (height - y, width - x), (y, width - x),
+        )[exif_orientation - 1]
+
+    xs, ys = zip(*(orient(x, y) for x in (left, right) for y in (top, bottom)), strict=True)
+    return math.floor(min(xs)), math.floor(min(ys)), math.ceil(max(xs)), math.ceil(max(ys))

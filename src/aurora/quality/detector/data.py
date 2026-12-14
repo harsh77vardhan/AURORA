@@ -147,6 +147,7 @@ class EyeDetectionRecord:
     obstruction: str
     eye_closed: str
     reviewer_agreement: str
+    annotation_method: str
 
 
 def _identifier(row: dict, name: str, *, nullable: bool = False) -> str | None:
@@ -212,6 +213,11 @@ def _parse_record(row: dict) -> EyeDetectionRecord:
     parent = _identifier(row, "parent_image_id", nullable=True)
     if synthetic != (lineage is not None) or (not synthetic and parent is not None):
         raise ValueError("Invalid synthetic provenance")
+    method = _choice(row, "annotation_method", {"manual", "synthetic_recipe", "imported", "mixed"})
+    if not synthetic and method == "synthetic_recipe":
+        raise ValueError("Authentic images cannot use synthetic-recipe annotations")
+    if presence == "no" and any(row.get(flag) == "yes" for flag in ("eye_closed", "partial_crop")):
+        raise ValueError("Non-eye annotations contradict closure or eye crop labels")
     if synthetic and split == "external_test":
         raise ValueError("Synthetic fixtures cannot enter the external test split")
 
@@ -225,6 +231,7 @@ def _parse_record(row: dict) -> EyeDetectionRecord:
         _choice(row, "reviewer_agreement", {
             "single_review", "agreed", "adjudicated", "disagreed", "unknown",
         }),
+        method,
     )
 
 
@@ -297,14 +304,30 @@ def validate_split_groups(records) -> None:
         validated.update(lineage)
 
 
+def validate_hard_negative_ids(records, ids):
+    """Return an explicit list of annotated non-eye controls without inventing labels."""
+    controls = frozenset(ids)
+    eligible = {
+        item.image_id for item in records
+        if item.eye_present == "no" and item.capture_modality == "non_eye_photo"
+        and item.reviewer_agreement != "disagreed"
+    }
+    if not controls <= eligible:
+        raise ValueError("Hard-negative IDs must reference known non-eye manifest rows")
+    return controls
+
+
 class EyeDetectionDataset(Dataset):
     """Load one assigned split from the common manifest and a flat local image directory."""
 
-    def __init__(self, manifest_path, image_root, *, split: str, image_size: int = 224):
+    def __init__(self, manifest_path, image_root, *, split: str, image_size: int = 224,
+                 hard_negative_ids=()):
         if split not in _SPLITS:
             raise ValueError(f"Unknown detector split: {split!r}")
         _check_image_size(image_size)
-        self.records = tuple(record for record in load_records(manifest_path) if record.split == split)
+        records = load_records(manifest_path)
+        self.hard_negative_ids = validate_hard_negative_ids(records, hard_negative_ids)
+        self.records = tuple(record for record in records if record.split == split)
         if not self.records:
             raise ValueError(f"No annotations in the {split!r} split")
         self.image_root = Path(image_root).resolve(strict=True)
@@ -351,6 +374,7 @@ class EyeDetectionDataset(Dataset):
             "box_known": torch.tensor(box_known),
             "localizable": torch.tensor(localizable, dtype=torch.float32),
             "content_bounds": torch.tensor(geometry.content_bounds, dtype=torch.float32),
+            "hard_negative": torch.tensor(record.image_id in self.hard_negative_ids, dtype=torch.int8),
             "full_face": torch.tensor(record.capture_modality == "full_face", dtype=torch.int8),
             "partial_crop": torch.tensor(_LABELS[record.partial_crop], dtype=torch.float32),
             "obstruction": torch.tensor(_LABELS[record.obstruction], dtype=torch.float32),

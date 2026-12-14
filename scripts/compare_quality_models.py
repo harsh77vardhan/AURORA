@@ -1,7 +1,9 @@
 """Compare three technical quality routes on deterministic procedural fixtures."""
 
+import argparse
 import json
 from collections import Counter
+from pathlib import Path
 from statistics import median
 from time import perf_counter
 
@@ -9,6 +11,7 @@ import numpy as np
 import torch
 from PIL import Image, ImageEnhance, ImageFilter
 
+from aurora.quality.artifacts import fingerprint
 from aurora.quality.config import QualityConfig
 from aurora.quality.detector.data import prepare_image
 from aurora.quality.eligibility import quality_problems
@@ -17,6 +20,7 @@ from aurora.quality.learned import (
     TechnicalQualityModel,
     quality_loss,
     quality_targets,
+    save_quality_checkpoint,
     technical_defect_comparison,
 )
 from aurora.quality.quality_metrics import measure
@@ -40,6 +44,11 @@ def fixtures(groups):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--checkpoint", type=Path, help="Optional fresh standalone quality artifact path")
+    args = parser.parse_args()
+    if args.checkpoint and args.checkpoint.exists():
+        parser.error("Use a fresh quality checkpoint path")
     torch.set_num_threads(1)
     torch.manual_seed(42)
     cnn = TechnicalQualityModel()
@@ -74,7 +83,7 @@ def main():
             for index, (name, prediction) in enumerate(predictions.items()):
                 key = ("T" if prediction == bool(truth[index].item()) else "F") + ("P" if prediction else "N")
                 counts[arm][name][key] += 1
-    print(json.dumps({
+    report = {
         "provenance": "procedural grayscale textures with explicit Gaussian blur and exposure recipes",
         "training_images": len(train), "training_groups": 8, "validation_images": len(validate),
         "validation_groups": 4, "optimization_steps": len(losses), "seed": 42,
@@ -82,7 +91,24 @@ def main():
         "parameters": sum(parameter.numel() for parameter in cnn.parameters()),
         "predictor_latency_ms_median": median(timings),
         "technical_confusion_counts": counts,
-    }, indent=2))
+    }
+    if args.checkpoint:
+        manifest = {
+            "train_seeds": list(range(10, 18)), "validation_seeds": list(range(100, 104)),
+            "recipe": "grayscale_texture_gaussian3_exposure017_v1",
+        }
+        report["checkpoint_sha256"] = save_quality_checkpoint(
+            args.checkpoint, cnn, supported_heads={"blur", "exposure"}, provenance={
+                "experiment_id": "round4-synthetic-defects",
+                "model_version": "technical-quality-synthetic-v1",
+                "dataset_manifest_sha256": fingerprint(manifest),
+                "evaluation_evidence": {
+                    "scope": "synthetic_only", "samples": len(validate),
+                    "technical_confusion_counts": json.loads(json.dumps(counts)),
+                },
+            },
+        )
+    print(json.dumps(report, indent=2))
 
 
 if __name__ == "__main__":

@@ -19,10 +19,11 @@ The quality CLI reports a default detector status of unavailable when called wit
 ~~~bash
 python scripts/check_image_quality.py capture.jpg \
   --experimental-learned-eye-model /path/to/detector.pt \
-  --model-sha256 APPROVED_ARTIFACT_SHA256
+  --model-sha256 APPROVED_ARTIFACT_SHA256 \
+  --research-approval /path/to/trusted-approval.json
 ~~~
 
-The checkpoint loader verifies a digest and file size before reading tensor-only state on CPU. Checkpoints carry a format version and detector configuration. The standard CLI withholds synthetic checkpoints. A smoke-test API option can load them, with explicit non-eye rejection disabled for those weights. A reviewed research checkpoint may emit `not_eye` when the presence score is low and the location score does not conflict. Ambiguous evidence, malformed boxes and inference failures yield `uncertain`. Missing or invalid artifacts yield `unavailable`.
+The current CLI also requires an independent research approval. See the [capture contract](ROUND_4_CAPTURE_INTEGRATION.md). The checkpoint loader verifies a digest and file size before reading tensor-only state on CPU. Checkpoints carry a format version and detector configuration. The standard CLI withholds synthetic checkpoints. A smoke-test API option can load them, with explicit non-eye rejection disabled for those weights. A reviewed research checkpoint may emit `not_eye` when the presence score is low and the location score does not conflict. Ambiguous evidence, malformed boxes and inference failures yield `uncertain`. Missing or invalid artifacts yield `unavailable`.
 
 A candidate region can drive the existing provisional blur, exposure and crop measurements. The detector has no visibility output. Closure and obstruction require a separately validated visibility signal. The pipeline can return `UNCERTAIN`, `RETAKE` for provisional capture defects, or `REJECT` for input failure or experimental non-eye classification. The adapter cannot establish visibility for an `ACCEPT` result.
 

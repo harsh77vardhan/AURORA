@@ -3,6 +3,16 @@
 import torch
 from torch import nn
 
+from .artifacts import (
+    artifact_summary,
+    load_exact_tensors,
+    provenance_for,
+    require_approved_pin,
+    require_use_approval,
+    save_tensor_payload,
+    validate_provenance,
+    verified_tensor_payload,
+)
 from .detector.data import prepare_image
 from .detector.training import masked_binary_loss
 
@@ -79,6 +89,8 @@ class AdvisoryQualityPredictor:
 
     def __init__(self, model, *, supported_heads):
         self.model = model.cpu().eval()
+        self.available = True
+        self.artifact = None
         self.supported_heads = frozenset(supported_heads)
         if not self.supported_heads or not self.supported_heads <= set(QUALITY_HEADS):
             raise ValueError("Supply the quality heads with documented supervision")
@@ -111,3 +123,44 @@ def technical_defect_comparison(heuristic, scores, *, threshold=0.5):
             for name in h
         },
     }
+
+
+QUALITY_ARCHITECTURE = "aurora_technical_quality_cnn"
+
+
+def _quality_preprocessing(image_size):
+    return {"image_size": image_size, "transform": "exif_oriented_rgb_bilinear_letterbox_v1"}
+
+
+def save_quality_checkpoint(path, model, *, supported_heads, data_kind="synthetic", provenance=None):
+    """Save a quality model in its separate namespace and return the external SHA-256."""
+    supported = frozenset(supported_heads)
+    if not supported or not supported <= set(QUALITY_HEADS):
+        raise ValueError("Supply heads with documented supervision")
+    metadata = provenance_for(QUALITY_ARCHITECTURE, _quality_preprocessing(model.image_size),
+                              data_kind, provenance)
+    return save_tensor_payload(path, {
+        "version": 1,
+        "data_kind": data_kind,
+        "image_size": model.image_size,
+        "supported_heads": sorted(supported),
+        "provenance": metadata,
+        "state_dict": {key: value.detach().cpu() for key, value in model.state_dict().items()},
+    })
+
+
+def load_quality_predictor(path, *, expected_sha256, approval=None, allow_synthetic=False):
+    """Load an approved advisory artifact. Callers may omit the predictor on failure."""
+    require_approved_pin(expected_sha256, approval, allow_synthetic)
+    record, digest = verified_tensor_payload(path, expected_sha256)
+    keys = {"version", "data_kind", "image_size", "supported_heads", "provenance", "state_dict"}
+    if set(record) != keys or type(record["version"]) is not int or record["version"] != 1:
+        raise ValueError("Unsupported quality checkpoint")
+    metadata = record["provenance"]
+    validate_provenance(metadata, QUALITY_ARCHITECTURE, _quality_preprocessing(record["image_size"]),
+                        record["data_kind"])
+    require_use_approval(record["data_kind"], digest, metadata, approval, allow_synthetic)
+    model = load_exact_tensors(TechnicalQualityModel(record["image_size"]), record["state_dict"])
+    predictor = AdvisoryQualityPredictor(model, supported_heads=record["supported_heads"])
+    predictor.artifact = artifact_summary(digest, metadata, approval, record["data_kind"])
+    return predictor

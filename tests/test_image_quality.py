@@ -69,7 +69,9 @@ class QualityTests(unittest.TestCase):
 
     def test_mock_accept(self):
         self.sharp()
-        self.assertEqual(assess_image(self.path, detector=self.eye).status, "ACCEPT")
+        self.assertEqual(assess_image(self.path, detector=self.eye).status, "UNCERTAIN")
+        demo = assess_image(self.path, detector=self.eye, research_accept_demo=True)
+        self.assertEqual(demo.status, "ACCEPT")
 
     def test_invalid_config(self):
         with self.assertRaises(ValueError):

@@ -55,8 +55,17 @@ def masked_binary_loss(logits, targets, positive_weight=1.0):
 def detector_loss(outputs, batch, *, presence_weight=1.0, localization_weight=1.0):
     """Mask unknown binary labels and regress boxes on verified target rows."""
     known = batch["box_known"].bool()
+    known_targets = batch["bbox"][known]
+    if known_targets.numel() and (
+        not known_targets.isfinite().all()
+        or (known_targets < 0).any() or (known_targets > 1).any()
+        or (known_targets[:, :2] >= known_targets[:, 2:]).any()
+        or (batch["eye_present"][known] != 1).any()
+        or (batch["localizable"][known] != 1).any()
+    ):
+        raise ValueError("Known boxes require valid normalized geometry and positive targets")
     predictions = outputs["boxes"][known]
-    targets = batch["bbox"][known]
+    targets = known_targets
     presence = masked_binary_loss(outputs["presence_logits"], batch["eye_present"], presence_weight)
     localization = masked_binary_loss(outputs["localization_logits"], batch["localizable"], localization_weight)
     box = (
@@ -151,7 +160,7 @@ def evaluate(model, batches, config=None, *, max_batches=None, deadline=None):
     model.eval()
     fields = (
         "eye_present", "box_known", "high_presence", "candidate", "negative", "iou", "score",
-        "full_face", "partial_crop", "obstruction", "closed_eye",
+        "hard_negative", "full_face", "partial_crop", "obstruction", "closed_eye",
     )
     collected = {name: [] for name in fields}
     groups = {"source_id": [], "capture_modality": []}
@@ -160,15 +169,16 @@ def evaluate(model, batches, config=None, *, max_batches=None, deadline=None):
             raise TimeoutError("Budget expired during detector validation")
         batch = _move(original, device)
         outputs = model(batch["image"])
-        high_presence, candidate, negative, boxes = route_predictions(
+        _, candidate, negative, boxes = route_predictions(
             outputs, config, batch.get("content_bounds"),
         )
+        logits = outputs["presence_logits"]
+        scores = logits.sigmoid().masked_fill(~logits.isfinite(), float("nan"))
         values = {
-            "high_presence": high_presence, "candidate": candidate, "negative": negative,
+            "high_presence": scores >= config.presence_threshold,
+            "candidate": candidate, "negative": negative,
             "iou": _aligned_iou(boxes, batch["bbox"]),
-            "score": outputs["presence_logits"].sigmoid().masked_fill(
-                ~outputs["presence_logits"].isfinite(), float("nan"),
-            ),
+            "score": scores,
         }
         for name, values_for_group in groups.items():
             values_for_group.extend(batch.get(name, ["unknown"] * len(candidate)))
@@ -183,7 +193,7 @@ def evaluate(model, batches, config=None, *, max_batches=None, deadline=None):
     metrics = _summarize(combined)
     metrics["strata"] = {
         name: _summarize({key: value[combined[name] == 1] for key, value in combined.items()})
-        for name in ("full_face", "partial_crop", "obstruction", "closed_eye")
+        for name in ("hard_negative", "full_face", "partial_crop", "obstruction", "closed_eye")
     }
     for field, groups_for_field in groups.items():
         indices = {}
@@ -272,7 +282,7 @@ def fit(model, train_batches, validation_batches, config=None, *, on_best=None):
             best_state = deepcopy(model.state_dict())
             best_score, stale = score, 0
             if on_best is not None:
-                on_best(model)
+                on_best(model, validation)
         else:
             stale += 1
             if stale >= config.patience:

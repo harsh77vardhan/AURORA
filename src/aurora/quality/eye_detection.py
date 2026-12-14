@@ -7,7 +7,6 @@ from typing import Literal, Protocol
 import numpy as np
 from PIL import Image
 
-
 EyeBox = tuple[int, int, int, int]
 EyeStatus = Literal["unavailable", "uncertain", "not_eye", "eye_detected"]
 HAAR_MODEL_SHA256 = "71cc64fc305a355dc60067880f6fbbd43dd155bd63ee3844661a1bda34b2fd8c"
@@ -46,6 +45,7 @@ class OpenCVEyeDetector:
     def __init__(self, model_path=None):
         self.model_path = Path(model_path) if model_path is not None else None
         self._classifier = None
+        self.artifact = None
         self._inference_lock = Lock()
         if self.model_path is None:
             return
@@ -65,11 +65,20 @@ class OpenCVEyeDetector:
                 classifier = cv2.CascadeClassifier()
                 if classifier.read(storage.getFirstTopLevelNode()) and not classifier.empty():
                     self._classifier = classifier
+                    self.artifact = {
+                        "sha256": HAAR_MODEL_SHA256,
+                        "architecture": "opencv_eye_haar",
+                        "model_version": "opencv-4.12.0-xml",
+                        "experiment_id": "phase-6.1-haar-baseline",
+                        "data_kind": "external_experimental",
+                        "verification": "integrity_verified",
+                        "approval_reference": None,
+                    }
             finally:
                 storage.release()
-        except Exception:
-            # The optional native extension can fail during import, model parsing or load.
+        except Exception:  # noqa: BLE001 - Optional native backends fail closed.
             self._classifier = None
+            self.artifact = None
 
     @property
     def available(self):
@@ -92,7 +101,7 @@ class OpenCVEyeDetector:
             x, y, width, height = (int(value) for value in boxes[0])
             if not valid_eye_box((x, y, x + width, y + height), thumbnail.size):
                 return EyeDetection("uncertain")
-        except Exception:
+        except Exception:  # noqa: BLE001 - Native detector failures become abstentions.
             return EyeDetection("uncertain")
 
         # Use each axis's actual thumbnail scale. Round outward for half-open bounds.

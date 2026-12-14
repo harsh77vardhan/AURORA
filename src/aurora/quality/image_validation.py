@@ -24,7 +24,9 @@ def read_image_payload(path, config):
 
 def decode_image_payload(payload, config):
     """Decode the same bounded image bytes a caller can check for provenance."""
-    if not payload or len(payload) > config.max_bytes:
+    if not isinstance(payload, (bytes, bytearray, memoryview)):
+        raise TypeError("invalid_file_type")
+    if not payload or memoryview(payload).nbytes > config.max_bytes:
         raise ValueError("invalid_file_size")
 
     with Image.open(io.BytesIO(payload), formats=("JPEG", "PNG", "WEBP")) as image:
@@ -39,8 +41,9 @@ def decode_image_payload(payload, config):
 
     with Image.open(io.BytesIO(payload), formats=("JPEG", "PNG", "WEBP")) as source:
         image = ImageOps.exif_transpose(source)
-        if "A" in image.getbands() or "transparency" in image.info:
-            # Some ordinary PNG exports include an entirely opaque alpha channel.
-            if image.convert("RGBA").getchannel("A").getextrema() != (255, 255):
-                raise ValueError("transparent_image")
-        return image.convert("RGB")
+        has_alpha = "A" in image.getbands() or "transparency" in image.info
+        if has_alpha and image.convert("RGBA").getchannel("A").getextrema() != (255, 255):
+            raise ValueError("transparent_image")
+        rgb = image.convert("RGB")
+        rgb.info.pop("transparency", None)
+        return rgb

@@ -1,100 +1,87 @@
 """Offline checkpoint I/O and the fail-closed experimental EyeDetector adapter."""
 
-import re
 from dataclasses import asdict, fields
-from hashlib import sha256
-from io import BytesIO
-from pathlib import Path
-from tempfile import NamedTemporaryFile
 
 import torch
 
+from ..artifacts import (
+    artifact_summary,
+    load_exact_tensors,
+    provenance_for,
+    require_approved_pin,
+    require_use_approval,
+    save_tensor_payload,
+    validate_provenance,
+    verified_tensor_payload,
+)
 from ..eye_detection import EyeDetection
 from .data import prepare_image
 from .model import DetectorConfig, EyeLocalizationModel, route_predictions
 
-CHECKPOINT_VERSION = 1
-MAX_CHECKPOINT_BYTES = 32 * 1024 * 1024
-_DATA_KINDS = {"synthetic", "reviewed_research"}
+CHECKPOINT_VERSION = 2
+ARCHITECTURE = "mobilenet_v3_small_eye_localization"
 
 
-def save_checkpoint(path, model, *, data_kind="synthetic"):
-    """Atomically write model-only state and return the artifact's SHA-256."""
-    if data_kind not in _DATA_KINDS:
-        raise ValueError("Unknown detector checkpoint data kind")
-    path = Path(path)
-    state = {
+def _preprocessing(config):
+    return {
+        "image_size": config.image_size, "imagenet_normalization": config.imagenet_normalization,
+        "transform": "exif_oriented_rgb_bilinear_letterbox_v1",
+    }
+
+
+def save_checkpoint(path, model, *, data_kind="synthetic", provenance=None):
+    """Write model-only state atomically and return the external artifact digest."""
+    metadata = provenance_for(ARCHITECTURE, _preprocessing(model.config), data_kind, provenance)
+    return save_tensor_payload(path, {
         "version": CHECKPOINT_VERSION,
         "data_kind": data_kind,
         "config": asdict(model.config),
+        "provenance": metadata,
         "state_dict": {name: value.detach().cpu() for name, value in model.state_dict().items()},
-    }
-    with NamedTemporaryFile(dir=path.parent, prefix=f".{path.name}-", delete=False) as file:
-        temporary = Path(file.name)
-    try:
-        torch.save(state, temporary)
-        digest = sha256(temporary.read_bytes()).hexdigest()
-        temporary.replace(path)
-    finally:
-        temporary.unlink(missing_ok=True)
-    return digest
+    })
 
 
-def _load_checkpoint(path, expected_sha256, allow_synthetic):
-    if (
-        not isinstance(expected_sha256, str)
-        or not re.fullmatch(r"[a-fA-F0-9]{64}", expected_sha256)
-    ):
-        raise ValueError("A pinned SHA-256 is required")
-    with Path(path).open("rb") as model_file:
-        payload = model_file.read(MAX_CHECKPOINT_BYTES + 1)
-    if len(payload) > MAX_CHECKPOINT_BYTES or sha256(payload).hexdigest() != expected_sha256.lower():
-        raise ValueError("Detector checkpoint size or checksum failed verification")
-
-    checkpoint = torch.load(BytesIO(payload), weights_only=True, map_location="cpu")
-    metadata_fields = {"version", "config", "data_kind", "state_dict"}
-    if type(checkpoint) is not dict or set(checkpoint) != metadata_fields:
-        raise ValueError("Unexpected detector checkpoint fields")
-    if type(checkpoint["version"]) is not int or checkpoint["version"] != CHECKPOINT_VERSION:
-        raise ValueError("Unknown detector checkpoint version")
-    data_kind = checkpoint["data_kind"]
-    if data_kind not in _DATA_KINDS or (data_kind == "synthetic" and not allow_synthetic):
-        raise ValueError("Detector checkpoint data kind is unavailable for this experiment")
-
-    config_values = checkpoint["config"]
+def _load_checkpoint(path, expected_sha256, allow_synthetic, approval):
+    require_approved_pin(expected_sha256, approval, allow_synthetic)
+    checkpoint, digest = verified_tensor_payload(path, expected_sha256)
     fields_now = {field.name for field in fields(DetectorConfig)}
-    fields_v1 = fields_now - {"imagenet_normalization"}
-    if type(config_values) is not dict or set(config_values) not in (fields_now, fields_v1):
+    version = checkpoint.get("version")
+    data_kind = checkpoint.get("data_kind")
+    config_values = checkpoint.get("config")
+    if type(config_values) is not dict:
+        raise ValueError("Unexpected detector configuration")
+    config_fields = set(config_values)
+    if config_fields != fields_now and not (
+        version == 1 and config_fields == fields_now - {"imagenet_normalization"}
+    ):
         raise ValueError("Unexpected detector configuration fields")
-    model = EyeLocalizationModel(DetectorConfig(**config_values))
-    state = checkpoint["state_dict"]
-    expected = model.state_dict()
-    if type(state) is not dict or set(state) != set(expected):
-        raise ValueError("Unexpected detector tensor keys")
-    for name, reference in expected.items():
-        value = state[name]
-        if (
-            type(value) is not torch.Tensor
-            or value.shape != reference.shape
-            or value.dtype != reference.dtype
-            or value.layout != torch.strided
-            or not value.isfinite().all()
-        ):
-            raise ValueError(f"Invalid detector tensor {name}")
-    model.load_state_dict(state, strict=True)
-    return model.eval(), data_kind
+    config = DetectorConfig(**config_values)
+    if type(version) is not int:
+        raise ValueError("Invalid detector checkpoint version")
+    keys = {"version", "config", "data_kind", "state_dict"}
+    if version == 1 and data_kind == "synthetic" and set(checkpoint) == keys:
+        metadata = provenance_for(ARCHITECTURE, _preprocessing(config), data_kind)
+    elif version == CHECKPOINT_VERSION and set(checkpoint) == keys | {"provenance"}:
+        metadata = checkpoint["provenance"]
+        validate_provenance(metadata, ARCHITECTURE, _preprocessing(config), data_kind)
+    else:
+        raise ValueError("Unsupported detector checkpoint")
+    require_use_approval(data_kind, digest, metadata, approval, allow_synthetic)
+    model = load_exact_tensors(EyeLocalizationModel(config), checkpoint["state_dict"])
+    return model, data_kind, artifact_summary(digest, metadata, approval, data_kind)
 
 
 class LearnedEyeDetector:
     """Interchangeable CPU adapter. It never establishes surface visibility."""
 
-    def __init__(self, model_path=None, *, expected_sha256=None, allow_synthetic=False):
+    def __init__(self, model_path=None, *, expected_sha256=None, allow_synthetic=False, approval=None):
         self._model = None
         self._data_kind = None
+        self.artifact = None
         if model_path is not None:
             try:
-                self._model, self._data_kind = _load_checkpoint(
-                    model_path, expected_sha256, allow_synthetic,
+                self._model, self._data_kind, self.artifact = _load_checkpoint(
+                    model_path, expected_sha256, allow_synthetic, approval,
                 )
             except Exception:  # noqa: BLE001 - Optional native backends fail closed.
                 return

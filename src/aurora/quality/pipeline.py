@@ -6,13 +6,43 @@ from PIL import Image
 from .config import QualityConfig
 from .eligibility import FEEDBACK, quality_problems
 from .eye_detection import EyeDetection, unavailable_detector, valid_eye_box
-from .image_validation import decode_image
+from .image_validation import decode_image, decode_image_payload
 from .quality_metrics import measure
 from .schemas import QualityResult
 
 
-def assess_image(path, config=None, detector=None, *, quality_predictor=None):
-    """Run experimental quality checks with fail-closed eye eligibility."""
+def assess_image(path, config=None, detector=None, *, quality_predictor=None, research_accept_demo=False):
+    """Assess a local file. The explicit ACCEPT demo is for synthetic interface tests."""
+    return _assess(
+        lambda config: decode_image(path, config), config, detector, quality_predictor,
+        research_accept_demo=research_accept_demo,
+    )
+
+
+def assess_image_bytes(payload, config=None, detector=None, *, quality_predictor=None):
+    """Validate encoded capture bytes and assess them once without a temporary file."""
+    return _assess(
+        lambda config: decode_image_payload(payload, config), config, detector, quality_predictor,
+    )
+
+
+def assess_decoded_image(image, config=None, detector=None, *, quality_predictor=None):
+    """Assess RGB pixels from the bounded decoder without reopening or reorienting the image."""
+    return _assess(lambda config: _verified_raster(image, config), config, detector, quality_predictor)
+
+
+def _verified_raster(image, config):
+    if (
+        not isinstance(image, Image.Image) or image.mode != "RGB"
+        or not 0 < image.width * image.height <= config.max_pixels
+        or image.getexif().get(274) in (2, 3, 4, 5, 6, 7, 8)
+        or "transparency" in image.info
+    ):
+        raise ValueError("Expected bounded, oriented RGB pixels from the capture decoder")
+    return image
+
+
+def _assess(decode, config, detector, quality_predictor, *, research_accept_demo=False):
     start = perf_counter()
     c = config if config is not None else QualityConfig()
 
@@ -30,9 +60,10 @@ def assess_image(path, config=None, detector=None, *, quality_predictor=None):
         )
 
     try:
-        im = decode_image(path, c)
+        im = decode(c)
     except (
-        OSError, ValueError, SyntaxError, Image.DecompressionBombError, Image.DecompressionBombWarning,
+        OSError, ValueError, TypeError, SyntaxError, Image.DecompressionBombError,
+        Image.DecompressionBombWarning,
     ):
         return result("REJECT", "not_evaluated", {}, ["invalid_input"], "Input not decoded")
 
@@ -60,6 +91,8 @@ def assess_image(path, config=None, detector=None, *, quality_predictor=None):
             "unavailable", "uncertain", "not_eye", "eye_detected"
         }:
             raise ValueError("Invalid detector response")
+        if type(detection.visibility_established) is not bool:
+            raise ValueError("Invalid detector visibility flag")
         if detection.status != "eye_detected" and (
             detection.bbox is not None or detection.visibility_established is not False
         ):
@@ -91,7 +124,8 @@ def assess_image(path, config=None, detector=None, *, quality_predictor=None):
     metrics["eye_region"]["image_area_fraction"] = (
         (b[2] - b[0]) * (b[3] - b[1]) / (im.width * im.height)
     )
-    visibility = "established" if detection.visibility_established is True else "unknown"
+    demo_visibility = research_accept_demo is True and detection.visibility_established is True
+    visibility = "established" if demo_visibility else "unknown"
     issues = quality_problems(metrics["eye_region"], c)
     if issues:
         return result(

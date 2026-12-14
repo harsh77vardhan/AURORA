@@ -131,6 +131,35 @@ class EyeDetectorTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.dataset("train")
 
+    def test_manifest_rejects_duplicate_hash_and_derivative_overlap(self):
+        for key in ("duplicate_group", "sha256", "parent_image_id"):
+            with self.subTest(key=key):
+                train = self.fixture("parent-train", "train", box=[32, 16, 96, 48])
+                val = self.fixture("separate-val", "validation", box=[24, 12, 88, 46])
+                if key == "duplicate_group":
+                    train[key] = val[key] = "same-family"
+                elif key == "sha256":
+                    val[key] = train[key]
+                else:
+                    val[key] = train["image_id"]
+                self.write_manifest(train, val)
+                with self.assertRaises(ValueError):
+                    self.dataset("train")
+
+    def test_hard_negative_annotations_exclude_known_eyes(self):
+        eye = self.fixture("eyes", "train", box=[32, 16, 96, 48])
+        negative = self.fixture("circular-object", "train", "no", modality="non_eye_photo")
+        self.write_manifest(eye, negative)
+        with self.assertRaisesRegex(ValueError, "known non-eye"):
+            EyeDetectionDataset(
+                self.manifest, self.root, split="train", hard_negative_ids=[eye["image_id"]],
+            )
+        dataset = EyeDetectionDataset(
+            self.manifest, self.root, split="train", hard_negative_ids=[negative["image_id"]],
+        )
+        self.assertEqual(dataset[1]["hard_negative"].item(), 1)
+        self.assertEqual(dataset[0]["hard_negative"].item(), 0)
+
     def test_dataset_rejects_unverified_image_bytes(self):
         record = self.fixture("positive", "train", box=[32, 16, 96, 48])
         record["sha256"] = "0" * 64
@@ -164,7 +193,7 @@ class EyeDetectorTests(unittest.TestCase):
             history = fit(
                 model, training, validation,
                 config=TrainingConfig(epochs=1, max_train_batches=1, max_validation_batches=1),
-                on_best=lambda candidate: checkpoint_candidates.append(candidate.training),
+                on_best=lambda candidate, _: checkpoint_candidates.append(candidate.training),
             )
             self.assertEqual(checkpoint_candidates, [False])
             self.assertTrue(any(

@@ -2,15 +2,20 @@
 
 import argparse
 import json
+from dataclasses import asdict
 from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
 
 import torch
-from torch.utils.data import DataLoader, Subset
+from torch.utils.data import DataLoader, Subset, WeightedRandomSampler
 from torchvision.models import mobilenet_v3_small
 
-from aurora.quality.detector.data import EyeDetectionDataset
+from aurora.quality.detector.data import (
+    EyeDetectionDataset,
+    load_records,
+    validate_hard_negative_ids,
+)
 from aurora.quality.detector.inference import save_checkpoint
 from aurora.quality.detector.model import DetectorConfig, EyeLocalizationModel
 from aurora.quality.detector.readiness import audit_dataset
@@ -58,6 +63,10 @@ def main():
     parser.add_argument("--approved-manifest-sha256", help="Reviewed manifest checksum from the audit")
     parser.add_argument("--features", type=Path, help="Optional rights-reviewed TorchVision state dict")
     parser.add_argument("--features-sha256")
+    parser.add_argument("--experiment-id", default="round4-eye-detector-pilot")
+    parser.add_argument("--model-version", default="eye-detector-research-v2")
+    parser.add_argument("--hard-negatives", type=Path, help="Reviewed JSON array of non-eye image IDs")
+    parser.add_argument("--hard-negative-weight", type=float, default=2.0)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--epochs", type=int, default=5)
     parser.add_argument("--seconds", type=float, default=1800)
@@ -72,6 +81,19 @@ def main():
         validate_schema(args.manifest, args.schema)
         registry = json.loads(args.sources.read_text(encoding="utf-8"))
         report, selected = audit_dataset(args.manifest, args.images, registry, execution=args.execution)
+        hard_ids = [] if args.hard_negatives is None else json.loads(args.hard_negatives.read_text())
+        if not isinstance(hard_ids, list) or any(not isinstance(value, str) for value in hard_ids):
+            raise ValueError("Hard negatives must be a JSON array of reviewed image IDs")
+        if len(hard_ids) != len(set(hard_ids)) or not 1 <= args.hard_negative_weight <= 4:
+            raise ValueError("Use unique hard-negative IDs and a weight between one and four")
+        if hard_ids:
+            records = load_records(args.manifest)
+            controls = validate_hard_negative_ids(records, hard_ids)
+            report["hard_negative_ids_sha256"] = sha256(args.hard_negatives.read_bytes()).hexdigest()
+            report["hard_negatives_by_split"] = {
+                split: sum(row.split == split and row.image_id in controls for row in records)
+                for split in sorted({row.split for row in records})
+            }
         if args.checkpoint:
             if args.checkpoint.exists():
                 raise ValueError("Use a fresh checkpoint path for a new feasibility run")
@@ -84,10 +106,22 @@ def main():
                 load_features(model, args.features, args.features_sha256)
             batches = []
             for split in ("train", "validation"):
-                dataset = EyeDetectionDataset(args.manifest, args.images, split=split)
+                dataset = EyeDetectionDataset(
+                    args.manifest, args.images, split=split, hard_negative_ids=hard_ids,
+                )
+                subset = Subset(dataset, selected[split])
+                generator = torch.Generator().manual_seed(args.seed)
+                weights = [
+                    args.hard_negative_weight if dataset.records[index].image_id in hard_ids else 1
+                    for index in subset.indices
+                ]
+                sampler = (
+                    WeightedRandomSampler(weights, len(weights), generator=generator)
+                    if split == "train" and any(weight > 1 for weight in weights) else None
+                )
                 batches.append(DataLoader(
-                    Subset(dataset, selected[split]), batch_size=8, shuffle=split == "train",
-                    generator=torch.Generator().manual_seed(args.seed),
+                    subset, batch_size=8, shuffle=split == "train" and sampler is None,
+                    sampler=sampler, generator=generator,
                 ))
             config = TrainingConfig(
                 epochs=args.epochs, max_seconds=args.seconds, device=args.device,
@@ -100,8 +134,18 @@ def main():
                 raise ValueError("Validation exceeds the full-pass budget for this feasibility runner")
             digests = []
 
-            def checkpoint_best(best_model):
-                digests.append(save_checkpoint(args.checkpoint, best_model, data_kind="reviewed_research"))
+            def checkpoint_best(best_model, validation):
+                digests.append(save_checkpoint(
+                    args.checkpoint, best_model, data_kind="reviewed_research", provenance={
+                        "experiment_id": args.experiment_id,
+                        "model_version": args.model_version,
+                        "dataset_manifest_sha256": report["manifest_sha256"],
+                        "training_config": asdict(config),
+                        "hard_negative_ids_sha256": report.get("hard_negative_ids_sha256"),
+                        "initialization_sha256": args.features_sha256,
+                        "evaluation_evidence": {"scope": "authentic_grouped_validation", **validation},
+                    },
+                ))
 
             history = fit(model, *batches, config, on_best=checkpoint_best)
             report["optimization"] = {
