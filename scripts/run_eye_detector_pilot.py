@@ -6,6 +6,7 @@ from dataclasses import asdict
 from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
+from time import perf_counter
 
 import torch
 from torch.utils.data import DataLoader, Subset, WeightedRandomSampler
@@ -16,10 +17,11 @@ from aurora.quality.detector.data import (
     load_records,
     validate_hard_negative_ids,
 )
+from aurora.quality.detector.human_review import audit_human_review
 from aurora.quality.detector.inference import save_checkpoint
 from aurora.quality.detector.model import DetectorConfig, EyeLocalizationModel
 from aurora.quality.detector.readiness import audit_dataset
-from aurora.quality.detector.training import TrainingConfig, fit
+from aurora.quality.detector.training import TrainingConfig, detector_loss, fit
 
 
 def validate_schema(manifest, manifest_schema):
@@ -52,18 +54,41 @@ def load_features(model, path, digest):
     model.features.load_state_dict(source.features.state_dict())
 
 
+def measure_throughput(model, subset, *, device, freeze_features):
+    """Time one backward pass on up to eight eligible images without updating parameters."""
+    start = perf_counter()
+    batch = next(iter(DataLoader(subset, batch_size=8, shuffle=False)))
+    load_seconds = perf_counter() - start
+    model.to(device).eval()
+    if freeze_features:
+        model.features.requires_grad_(False)
+    batch = {key: value.to(device) if torch.is_tensor(value) else value for key, value in batch.items()}
+    if device == "cuda":
+        torch.cuda.synchronize()
+    start = perf_counter()
+    detector_loss(model(batch["image"]), batch).backward()
+    if device == "cuda":
+        torch.cuda.synchronize()
+    elapsed = perf_counter() - start
+    model.zero_grad(set_to_none=True)
+    return {"samples": len(batch["image"]), "load_seconds": load_seconds, "step_seconds": elapsed}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", type=Path, required=True)
     parser.add_argument("--images", type=Path, required=True)
     parser.add_argument("--sources", type=Path, required=True)
+    parser.add_argument("--reviews", type=Path, help="Human review release bound to the manifest and registry")
+    parser.add_argument("--approved-review-sha256", help="Human-approved review release digest")
     parser.add_argument("--schema", type=Path, default=Path("docs/IMAGE_QUALITY_ANNOTATION.schema.json"))
     parser.add_argument("--execution", choices=("local", "cloud"), default="local")
     parser.add_argument("--checkpoint", type=Path, help="Supply only for an approved training run")
     parser.add_argument("--approved-manifest-sha256", help="Reviewed manifest checksum from the audit")
     parser.add_argument("--features", type=Path, help="Optional rights-reviewed TorchVision state dict")
     parser.add_argument("--features-sha256")
-    parser.add_argument("--experiment-id", default="round4-eye-detector-pilot")
+    parser.add_argument("--features-review-reference", help="Independent source and terms review for pretrained weights")
+    parser.add_argument("--experiment-id", default="round6-eye-detector-pilot")
     parser.add_argument("--model-version", default="eye-detector-research-v2")
     parser.add_argument("--hard-negatives", type=Path, help="Reviewed JSON array of non-eye image IDs")
     parser.add_argument("--hard-negative-weight", type=float, default=2.0)
@@ -75,12 +100,26 @@ def main():
     parser.add_argument("--localization-positive-weight", type=float, default=1.0)
     parser.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
     args = parser.parse_args()
-    if bool(args.features) != bool(args.features_sha256):
-        parser.error("Supply both a pretrained artifact and its approved SHA-256")
+    if args.features:
+        if not args.features_sha256 or not (args.features_review_reference and args.features_review_reference.strip()):
+            parser.error("Supply a pretrained artifact SHA-256 and rights-review reference")
+    elif args.features_sha256 or args.features_review_reference:
+        parser.error("Pretrained approval options require --features")
     try:
         validate_schema(args.manifest, args.schema)
-        registry = json.loads(args.sources.read_text(encoding="utf-8"))
-        report, selected = audit_dataset(args.manifest, args.images, registry, execution=args.execution)
+        reviewed_targets = {}
+        if args.reviews:
+            report, selected, reviewed_targets = audit_human_review(
+                args.manifest, args.images, args.sources, args.reviews, execution=args.execution,
+            )
+        else:
+            if args.checkpoint:
+                raise ValueError("A pinned human review release is required before detector training")
+            registry = json.loads(args.sources.read_text(encoding="utf-8"))
+            report, selected = audit_dataset(args.manifest, args.images, registry, execution=args.execution)
+            report["candidate_audit_only"] = True
+            report["minimum_coverage_met"] = False
+            report["blockers"] = ["Supply --reviews with a human review release to qualify supervision"]
         hard_ids = [] if args.hard_negatives is None else json.loads(args.hard_negatives.read_text())
         if not isinstance(hard_ids, list) or any(not isinstance(value, str) for value in hard_ids):
             raise ValueError("Hard negatives must be a JSON array of reviewed image IDs")
@@ -99,6 +138,10 @@ def main():
                 raise ValueError("Use a fresh checkpoint path for a new feasibility run")
             if not report["minimum_coverage_met"] or report["manifest_sha256"] != args.approved_manifest_sha256:
                 raise ValueError(f"Approved manifest and minimum coverage required. {report['blockers']}")
+            if report["review_sha256"] != args.approved_review_sha256:
+                raise ValueError("Supply the exact approved human review SHA-256")
+            if args.epochs > 5 or args.seconds > 1800:
+                raise ValueError("Round 6 first-pilot budget is at most five epochs or 1800 seconds")
             torch.manual_seed(args.seed)
             torch.set_num_threads(1)
             model = EyeLocalizationModel(DetectorConfig(imagenet_normalization=bool(args.features)))
@@ -108,6 +151,7 @@ def main():
             for split in ("train", "validation"):
                 dataset = EyeDetectionDataset(
                     args.manifest, args.images, split=split, hard_negative_ids=hard_ids,
+                    reviewed_localizability=reviewed_targets,
                 )
                 subset = Subset(dataset, selected[split])
                 generator = torch.Generator().manual_seed(args.seed)
@@ -132,6 +176,11 @@ def main():
             )
             if len(batches[1]) > config.max_validation_batches:
                 raise ValueError("Validation exceeds the full-pass budget for this feasibility runner")
+            if sha256(args.manifest.read_bytes()).hexdigest() != report["manifest_sha256"]:
+                raise ValueError("Manifest changed after the audited subset was constructed")
+            throughput = measure_throughput(
+                model, batches[0].dataset, device=args.device, freeze_features=config.freeze_features,
+            )
             digests = []
 
             def checkpoint_best(best_model, validation):
@@ -140,9 +189,14 @@ def main():
                         "experiment_id": args.experiment_id,
                         "model_version": args.model_version,
                         "dataset_manifest_sha256": report["manifest_sha256"],
+                        "human_review_sha256": report["review_sha256"],
+                        "source_registry_sha256": report["source_registry_sha256"],
                         "training_config": asdict(config),
+                        "seed": args.seed,
+                        "execution": args.execution,
                         "hard_negative_ids_sha256": report.get("hard_negative_ids_sha256"),
                         "initialization_sha256": args.features_sha256,
+                        "initialization_review_reference": args.features_review_reference,
                         "evaluation_evidence": {"scope": "authentic_grouped_validation", **validation},
                     },
                 ))
@@ -150,9 +204,9 @@ def main():
             history = fit(model, *batches, config, on_best=checkpoint_best)
             report["optimization"] = {
                 "seed": args.seed, "device": args.device, "features_sha256": args.features_sha256,
-                "history": history, "checkpoint_sha256": digests[-1],
+                "history": history, "checkpoint_sha256": digests[-1], "throughput": throughput,
             }
-    except (OSError, ImportError, ValueError, RuntimeError, TimeoutError) as error:
+    except (OSError, ImportError, ValueError, TypeError, RuntimeError, TimeoutError) as error:
         parser.error(str(error))
     print(json.dumps(report, indent=2, allow_nan=False))
 

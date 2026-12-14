@@ -204,7 +204,9 @@ class EyeDetectorTests(unittest.TestCase):
             self.assertEqual(metrics["samples"], 2)
             self.assertEqual(metrics["reference_box_count"], 1)
             self.assertEqual(history[0]["train_batches"], 1)
-            self.assertEqual(history[0]["validation"], metrics)
+            validation_report = history[0]["validation"].copy()
+            self.assertGreater(validation_report.pop("validation_loss"), 0)
+            self.assertEqual(validation_report, metrics)
 
     def test_loss_masks_unknown_labels_and_boxes(self):
         presence = torch.tensor([0.0, 5.0], requires_grad=True)

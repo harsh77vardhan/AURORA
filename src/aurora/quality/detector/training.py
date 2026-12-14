@@ -1,5 +1,6 @@
 """Bounded research training and metrics for a single designated eye."""
 
+from collections import defaultdict
 from copy import deepcopy
 from dataclasses import dataclass
 from itertools import islice
@@ -166,7 +167,8 @@ def _summarize(predictions):
 
 
 @torch.inference_mode()
-def evaluate(model, batches, config=None, *, max_batches=None, deadline=None, failure_limit=0):
+def evaluate(model, batches, config=None, *, max_batches=None, deadline=None, failure_limit=0,
+             loss_weights=None):
     """Report research thresholds, sample denominators and known defect strata."""
     if type(failure_limit) is not int or not 0 <= failure_limit <= 1000:
         raise ValueError("failure_limit must be between 0 and 1000")
@@ -181,11 +183,17 @@ def evaluate(model, batches, config=None, *, max_batches=None, deadline=None, fa
     collected = {name: [] for name in fields}
     groups = {"source_id": [], "capture_modality": []}
     image_ids = []
+    loss_outputs, loss_targets = defaultdict(list), defaultdict(list)
     for original in islice(batches, max_batches):
         if deadline is not None and monotonic() >= deadline:
             raise TimeoutError("Budget expired during detector validation")
         batch = _move(original, device)
         outputs = model(batch["image"])
+        if loss_weights is not None:
+            for key, tensor in outputs.items():
+                loss_outputs[key].append(tensor.cpu())
+            for key in ("box_known", "bbox", "eye_present", "localizable"):
+                loss_targets[key].append(batch[key].cpu())
         _, candidate, negative, boxes = route_predictions(
             outputs, config, batch.get("content_bounds"),
         )
@@ -214,6 +222,15 @@ def evaluate(model, batches, config=None, *, max_batches=None, deadline=None, fa
         raise ValueError("Evaluation requires at least one batch")
     combined = {name: torch.cat(parts) for name, parts in collected.items()}
     metrics = _summarize(combined)
+    if loss_weights is not None:
+        loss = detector_loss(
+            {key: torch.cat(parts) for key, parts in loss_outputs.items()},
+            {key: torch.cat(parts) for key, parts in loss_targets.items()},
+            presence_weight=loss_weights[0], localization_weight=loss_weights[1],
+        )
+        if not loss.isfinite():
+            raise ValueError("Detector validation loss is non-finite")
+        metrics["validation_loss"] = float(loss)
     metrics["strata"] = {
         name: _summarize({key: value[combined[name] == 1] for key, value in combined.items()})
         for name in ("hard_negative", "full_face", "partial_crop", "obstruction", "closed_eye")
@@ -307,6 +324,7 @@ def fit(model, train_batches, validation_batches, config=None, *, on_best=None):
         try:
             validation = evaluate(
                 model, validation_batches, max_batches=config.max_validation_batches, deadline=deadline,
+                loss_weights=(config.presence_positive_weight, config.localization_positive_weight),
             )
         except TimeoutError:
             break

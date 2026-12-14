@@ -7,7 +7,9 @@ import json
 import sys
 import tempfile
 import unittest
+from hashlib import sha256
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import torch
@@ -47,6 +49,7 @@ class Round5HoldoutTests(unittest.TestCase):
         self.output = self.root / "evaluation.json"
         self.manifest_digest = "a" * 64
         self.artifact_digest = "b" * 64
+        self.review_digest = "e" * 64
         self.approval = ResearchApproval(self.artifact_digest, "fixture-v1", "mock review")
         self.artifact = {"sha256": self.artifact_digest, "model_version": "fixture-v1"}
         (self.root / "sources.json").write_text("{}", encoding="utf-8")
@@ -63,6 +66,7 @@ class Round5HoldoutTests(unittest.TestCase):
             "--manifest", str(self.root / "annotations.jsonl"),
             "--images", str(self.root / "images"),
             "--sources", str(self.root / "sources.json"),
+            "--reviews", str(self.root / "reviews.json"),
             "--checkpoint", str(self.root / "checkpoint.pt"),
             "--approval", str(self.root / "approval.json"),
             "--checkpoint-sha256", self.artifact_digest,
@@ -74,8 +78,10 @@ class Round5HoldoutTests(unittest.TestCase):
     def audit_result(self, split, coverage):
         return {
             "manifest_sha256": self.manifest_digest,
+            "review_sha256": self.review_digest,
+            "minimum_coverage_met": True,
             "splits": {split: {"coverage": coverage}},
-        }, {split: [0, 1]}
+        }, {split: [0, 1]}, {}
 
     def denied(self, expected_error, *, split="internal_test", pinned_manifest=None):
         stderr = io.StringIO()
@@ -93,7 +99,7 @@ class Round5HoldoutTests(unittest.TestCase):
         report = self.audit_result("internal_test", {"negative": 1, "phone_box": 1})
         with (
             patch.object(self.evaluator, "validate_schema"),
-            patch.object(self.evaluator, "audit_dataset", return_value=report),
+            patch.object(self.evaluator, "audit_human_review", return_value=report),
             patch.object(self.evaluator, "load_research_model") as load,
         ):
             self.denied("Manifest differs from the frozen run", pinned_manifest="c" * 64)
@@ -103,7 +109,7 @@ class Round5HoldoutTests(unittest.TestCase):
         report = self.audit_result("internal_test", {"negative": 1, "phone_box": 1})
         with (
             patch.object(self.evaluator, "validate_schema"),
-            patch.object(self.evaluator, "audit_dataset", return_value=report),
+            patch.object(self.evaluator, "audit_human_review", return_value=report),
             patch.object(self.evaluator, "load_research_model", return_value=(
                 TwoSampleDetector(), self.artifact, {"dataset_manifest_sha256": "c" * 64},
             )),
@@ -116,9 +122,12 @@ class Round5HoldoutTests(unittest.TestCase):
         report = self.audit_result("external_test", {"negative": 1, "other_box": 1})
         with (
             patch.object(self.evaluator, "validate_schema"),
-            patch.object(self.evaluator, "audit_dataset", return_value=report),
+            patch.object(self.evaluator, "audit_human_review", return_value=report),
             patch.object(self.evaluator, "load_research_model", return_value=(
-                TwoSampleDetector(), self.artifact, {"dataset_manifest_sha256": self.manifest_digest},
+                TwoSampleDetector(), self.artifact, {
+                    "dataset_manifest_sha256": self.manifest_digest,
+                    "human_review_sha256": self.review_digest,
+                },
             )),
             patch.object(self.evaluator, "EyeDetectionDataset"),
             patch.object(self.evaluator, "evaluate") as evaluate,
@@ -126,13 +135,35 @@ class Round5HoldoutTests(unittest.TestCase):
             self.denied("smartphone", split="external_test")
         evaluate.assert_not_called()
 
+    def test_separate_external_scope_rejects_subject_overlap(self):
+        original = self.root / "development.jsonl"
+        original.write_text("frozen test fixture")
+        external_path = self.root / "external.jsonl"
+        args = SimpleNamespace(
+            manifest=external_path, split="external_test", development_manifest=original,
+            external_isolation_reference="fixture cross-release audit",
+        )
+        provenance = {"dataset_manifest_sha256": sha256(original.read_bytes()).hexdigest()}
+        report = {"manifest_sha256": "9" * 64}
+        common = {"patient_group": "shared-subject", "duplicate_group": None, "parent_image_id": None}
+        development = SimpleNamespace(image_id="previous.png", split="train", sha256="0" * 64, **common)
+        external = SimpleNamespace(image_id="new.png", split="external_test", sha256="1" * 64, **common)
+        with (
+            patch.object(self.evaluator, "load_records", side_effect=[[development], [external]]),
+            self.assertRaisesRegex(ValueError, "patient_group .* crosses"),
+        ):
+            self.evaluator.check_frozen_scope(args, report, provenance)
+
     def test_cli_refuses_non_finite_metrics_without_leaving_output(self):
         report = self.audit_result("internal_test", {"negative": 1, "phone_box": 1})
         with (
             patch.object(self.evaluator, "validate_schema"),
-            patch.object(self.evaluator, "audit_dataset", return_value=report),
+            patch.object(self.evaluator, "audit_human_review", return_value=report),
             patch.object(self.evaluator, "load_research_model", return_value=(
-                TwoSampleDetector(), self.artifact, {"dataset_manifest_sha256": self.manifest_digest},
+                TwoSampleDetector(), self.artifact, {
+                    "dataset_manifest_sha256": self.manifest_digest,
+                    "human_review_sha256": self.review_digest,
+                },
             )),
             patch.object(self.evaluator, "EyeDetectionDataset"),
             patch.object(self.evaluator, "evaluate", return_value={"invalid_metric": float("nan")}),
@@ -155,9 +186,12 @@ class Round5HoldoutTests(unittest.TestCase):
         with (
             patch.object(sys, "argv", self.cli_args("internal_test", self.manifest_digest)),
             patch.object(self.evaluator, "validate_schema"),
-            patch.object(self.evaluator, "audit_dataset", return_value=report),
+            patch.object(self.evaluator, "audit_human_review", return_value=report),
             patch.object(self.evaluator, "load_research_model", return_value=(
-                TwoSampleDetector(), self.artifact, {"dataset_manifest_sha256": self.manifest_digest},
+                TwoSampleDetector(), self.artifact, {
+                    "dataset_manifest_sha256": self.manifest_digest,
+                    "human_review_sha256": self.review_digest,
+                },
             )) as load,
             patch.object(self.evaluator, "EyeDetectionDataset", return_value=samples),
         ):

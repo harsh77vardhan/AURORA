@@ -321,7 +321,7 @@ class EyeDetectionDataset(Dataset):
     """Load one assigned split from the common manifest and a flat local image directory."""
 
     def __init__(self, manifest_path, image_root, *, split: str, image_size: int = 224,
-                 hard_negative_ids=()):
+                 hard_negative_ids=(), reviewed_localizability=None):
         if split not in _SPLITS:
             raise ValueError(f"Unknown detector split: {split!r}")
         _check_image_size(image_size)
@@ -334,6 +334,7 @@ class EyeDetectionDataset(Dataset):
         if not self.image_root.is_dir():
             raise ValueError("Image root must be a directory")
         self.image_size = image_size
+        self.reviewed_localizability = reviewed_localizability or {}
         self._quality_config = QualityConfig()
 
     def __len__(self) -> int:
@@ -355,7 +356,14 @@ class EyeDetectionDataset(Dataset):
         record = self.records[index]
         pixels, geometry = prepare_image(self.read_image(record), self.image_size)
 
-        reviewed = record.reviewer_agreement != "disagreed"
+        reviewed = (
+            record.image_id in self.reviewed_localizability
+            and record.annotation_method in {"manual", "mixed"}
+            and record.reviewer_agreement in {"single_review", "agreed", "adjudicated"}
+        ) or (
+            record.synthetic and record.annotation_method == "synthetic_recipe"
+            and record.reviewer_agreement != "disagreed"
+        )
         presence = _LABELS[record.eye_present] if reviewed else -1.0
         box_known = presence == 1 and record.eye_bbox_xyxy is not None
         bbox = geometry.to_model_box(record.eye_bbox_xyxy) if box_known else (0.0, 0.0, 0.0, 0.0)
@@ -365,6 +373,8 @@ class EyeDetectionDataset(Dataset):
         elif presence == 0 or (presence == 1 and record.capture_modality == "full_face"):
             localizable = 0.0
 
+        if reviewed and record.image_id in self.reviewed_localizability:
+            localizable = _LABELS[self.reviewed_localizability[record.image_id]]
         return {
             "image": pixels,
             "image_id": record.image_id,
