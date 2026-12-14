@@ -1,13 +1,16 @@
 // Increment this version whenever a precached file changes.
 const scope = self.registration.scope;
 const CACHE_PREFIX = `aurora-shell:${scope}:`;
-const CACHE = `${CACHE_PREFIX}6`;
+const CACHE = `${CACHE_PREFIX}7`;
 const entry = new URL("./", scope).href;
 const index = new URL("./index.html", scope).href;
 const shell = new Set([
   "./index.html",
   "./manifest.webmanifest",
   "./src/styles.css",
+  "./src/config.js",
+  "./src/api.js",
+  "./src/safety.js",
   "./src/app.js",
   "./src/content.js",
   "./src/photo.js",
@@ -39,9 +42,10 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
 
   const url = new URL(event.request.url);
+  if (url.pathname.startsWith("/api/")) return;
   url.search = "";
   const key = event.request.mode === "navigate" && url.href === entry ? index : url.href;
-  // Serve only enumerated public assets. User photos never enter Cache Storage.
+  // Serve only enumerated public assets. User photos and API responses never enter Cache Storage.
   if (!shell.has(key)) return;
 
   event.respondWith((async () => {

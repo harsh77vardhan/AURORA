@@ -1,8 +1,8 @@
 # AURORA guided eye check
 
-A bilingual, installable **standalone research preview** of AURORA’s smartphone anterior eye screening journey. The frontend uses HTML, CSS, and native JavaScript modules. It has one static entry point, no dependency install or build step, **zero ML model integration**, and **zero backend connection** (`backend/` is an empty placeholder).
+A bilingual (`en` / `hi`), installable PWA frontend for AURORA’s smartphone anterior eye screening journey. The frontend uses HTML, CSS, and native JavaScript modules with zero npm/build dependencies and integrates with the AURORA FastAPI backend (`/api/v1/capabilities`, `/api/v1/screening`) while enforcing client-side urgent-symptom safety routing.
 
-> **Important Preview Limitations:** Personal checks verify only `<= 10 MB`, JPEG/PNG/WebP file signatures, browser `image.decode()`, and a manual user checkbox—there is no automated image quality or eye-presence gate. Personal sessions always display `"No screening result"` and `"Local eye clinic"`, **do NOT escalate red-flag symptoms** (such as sudden vision loss, strong pain, or eye injury), and do **not** support `"UNABLE TO ASSESS"`. Only the 3 fictional `scenarios` (`green`, `yellow`, `red`) show risk bands, referral clinics/booking are placeholders, and the general urgent eye care link points to UK NHS (`nhs.uk`).
+> **Important Safety & Research Notice:** AURORA is an anterior eye screening and referral-support research prototype — **NOT clinically validated and NOT a diagnostic medical device**. Urgent red-flag symptoms (sudden vision loss, strong pain, eye injury, or chemical splash) immediately bypass photo capture and ML inference in the browser, even when offline. When the backend is unreachable or returns `UNABLE_TO_ASSESS`, the UI never fabricates a low-risk result.
 
 ## Start the preview
 
@@ -12,15 +12,15 @@ From the repository root:
 python3 -m http.server 4173 --bind 127.0.0.1 --directory frontend
 ```
 
-Open [http://127.0.0.1:4173](http://127.0.0.1:4173). To test from another device, use an HTTPS static host for the `frontend/` directory. A network IP served over plain HTTP will generally disable the PWA service worker and browser camera APIs. [Camera secure contexts](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia) · [PWA install requirements](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Making_PWAs_installable)
+Open [http://127.0.0.1:4173](http://127.0.0.1:4173). By default, the frontend sends screening requests to `http://127.0.0.1:8000`. You can override the API base URL via `?api=http://127.0.0.1:8000` or `window.AURORA_CONFIG = { apiBaseUrl: "..." }`. To test from another device, use an HTTPS static host for the `frontend/` directory. A network IP served over plain HTTP will generally disable the PWA service worker and browser camera APIs. [Camera secure contexts](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia) · [PWA install requirements](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Making_PWAs_installable)
 
 ## Try both journeys
 
-- **Start eye check** walks through six short questions, camera or photo picker, manual photo review, summary, report, and referral preview. You can switch between English and Hindi during a check, leave the photo out, return home and resume, or clear the draft.
-- **Explore sample results** includes three fictional cases covering green, yellow, and red. The examples use fixed answers, a synthetic photo, and scripted next steps. Personal answers or photos never trigger a risk band.
-- **Offline** is available after an initial successful visit. The app shell, questions, on-device photos, static reports, and samples are available from the browser. The prototype has no screening or booking service.
+- **Start eye check** walks through seven short questions (including chemical splash), deterministic red-flag escalation, camera or photo picker, manual photo review, live backend screening with upload progress (`0–100%`), report, and referral preview. You can switch between English and Hindi during a check, leave the photo out (resulting in `UNABLE_TO_ASSESS`), return home and resume, or clear the draft.
+- **Explore sample results** includes three **FICTIONAL DEMO CASE** examples covering green, yellow, and red. The examples use fixed answers, a synthetic photo, and scripted next steps.
+- **Offline** is available after an initial successful visit. The app shell, questions, deterministic urgent-symptom alerts, on-device photos, static reports, and fictional samples work offline. Live backend screening requires a server connection and displays **Server unavailable** with a **Retry** button if offline or unreachable.
 
-The camera requests video only after **Open camera**. It stops its tracks on leaving the screen or during a camera switch. The picker accepts decodable JPEG, PNG, and WebP images up to 10 MB. Photo review checks successful decoding and asks users to confirm what they can see. Dimensions never determine photographic usability or disease risk.
+The camera requests video only after **Open camera**. It stops its tracks on leaving the screen or during a camera switch. The picker accepts decodable JPEG, PNG, and WebP images up to 10 MB. Photo review checks successful decoding and asks users to confirm what they can see before uploading to the backend quality and safety gates.
 
 ## Code and verification
 
@@ -28,13 +28,16 @@ The camera requests video only after **Open camera**. It stops its tracks on lea
 | --- | --- |
 | `index.html` | Static app shell, language controls, footer, dialog |
 | `src/styles.css` | Visual tokens, components, responsive and reduced-motion rules |
-| `src/content.js` | English and Hindi copy, questions, and fictional cases |
-| `src/views.js` | Shared controls and journey rendering |
-| `src/app.js` | Session state, navigation, camera lifecycle, installation |
+| `src/config.js` | API base URL (`?api=` / `window.AURORA_CONFIG`), timeout, and upload size limits |
+| `src/api.js` | `checkCapabilities` (`GET /api/v1/capabilities`) and `submitScreening` (`POST /api/v1/screening` with `XMLHttpRequest` upload progress) |
+| `src/safety.js` | Deterministic offline red-flag symptom evaluation (`evaluateUrgentSymptoms`, `getUrgentTriggers`) |
+| `src/content.js` | English and Hindi copy, 7-question inventory, and fictional demo cases |
+| `src/views.js` | Shared controls, upload progress, `UNABLE_TO_ASSESS`, urgent bypass, and journey rendering |
+| `src/app.js` | Session state, navigation, safety bypass, backend submission, camera lifecycle, installation |
 | `src/photo.js` | File verification, local image decoding, and frame capture |
-| `src/question-audio.js` | Opt-in offline questionnaire narration controller (`0.85x` pitch-preserving toggle) |
+| `src/question-audio.js` | Opt-in offline questionnaire narration controller (`0.85x` pitch-preserving toggle) with graceful fallback when a question has no bundled MP3 |
 | `assets/audio/{en,hi}/*.mp3` | Twelve pre-recorded 80 kbps mono English and Hindi question narration clips |
-| `manifest.webmanifest`, `sw.js` | Install metadata and offline allowlist |
+| `manifest.webmanifest`, `sw.js` | Install metadata and offline allowlist (`aurora-shell:*:7`, never caches `/api/` calls) |
 
 ```sh
 for script in frontend/src/*.js frontend/sw.js; do node --check "$script" || exit; done

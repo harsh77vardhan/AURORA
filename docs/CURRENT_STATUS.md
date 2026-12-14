@@ -1,6 +1,6 @@
-# AURORA Current Status (Phase 4.4 Training Readiness)
+# AURORA Current Status (Round 4 Backend & Frontend Integration)
 
-**Branch:** `feature/phase-4.4-training-readiness` (branched from merged `main` at `a8879af`)  
+**Branch:** `feature/round-4-backend-integration` (branched from merged `main` at `a39f414`)  
 **Disclaimer:** AURORA is **NOT clinically validated**. All ML metrics below are internal research checks on cleaned public web images and must **not** be interpreted as clinical diagnostic reliability.
 
 ---
@@ -62,14 +62,12 @@ None of the following exist yet in `src/aurora/`:
 
 ## 4. Frontend & Backend Status `[VERIFIED]`
 
-- **Backend (`backend/`):** Empty placeholder (`backend/README.md` only). **Zero API endpoints exist.**
-- **Frontend (`frontend/`):** Static offline-capable bilingual (EN/HI) PWA (`src/{app,content,photo,question-audio,views}.js`, `sw.js`, `manifest.webmanifest`, `assets/audio/{en,hi}/*.mp3`).
-- **Critical Demo Limitations (`frontend/src/`):**
-  1. **No ML or backend connection:** Photos never leave tab memory or reach a model.
-  2. **Minimal photo checks (`frontend/src/photo.js`):** Enforces only `<= 10 MB`, JPEG/PNG/WebP magic-byte check, `image.decode()`, and a manual user visibility checkbox. No blur, lighting, or eye-presence check exists.
-  3. **No personal risk scoring or red-flag escalation:** Personal checks always display `"No screening result"` and `"Local eye clinic"` (`frontend/src/content.js:106, 125`), **do NOT escalate red-flag symptoms** (e.g., sudden vision loss, strong pain, eye injury), and do **not** support `"UNABLE TO ASSESS"`.
-  4. **Fictional samples only:** Only the 3 preset `scenarios` (`green`, `yellow`, `red`) show risk bands.
-  5. **Placeholder care links:** Referral providers and booking are placeholders, and urgent-care guidance links to UK NHS (`https://www.nhs.uk/conditions/vision-loss/` in `frontend/src/views.js:84`).
+- **Backend (`backend/app/`, `backend/tests/`):** FastAPI + Uvicorn research service (`GET /health`, `GET /ready`, `GET /api/v1/capabilities`, `POST /api/v1/image-quality`, `POST /api/v1/screening`) with in-memory image validation (`<= 10 MB`, `<= 16 MP`, JPEG/PNG/WebP), deterministic urgent red-flag routing (`configs/safety_rules.yaml`, `DRAFT_FOR_CLINICAL_REVIEW`), fail-closed quality/eye-detector/uncertainty adapters, CPU `weights_only=True` model loading, and Docker Compose support (`docs/SYSTEM_ARCHITECTURE.md`, `docs/DEPLOYMENT_GUIDE.md`).
+- **Frontend (`frontend/`):** Static offline-capable bilingual (EN/HI) PWA (`src/{app,api,config,content,photo,question-audio,safety,views}.js`, `sw.js`, `manifest.webmanifest`, `assets/audio/{en,hi}/*.mp3`) now wired for `/api/v1/capabilities` + `/api/v1/screening` (`XMLHttpRequest` progress) and offline local red-flag escalation (`frontend/src/safety.js`).
+- **Current Integration & Clinical-Review Boundaries:**
+  1. **Fail-closed quality & calibration:** `src/aurora/quality/` (PR #3) is not yet merged onto this branch, and the baseline classifier is uncalibrated (`calibrated=False`), so non-urgent image screenings resolve to `UNABLE_TO_ASSESS` and never emit `GREEN` clearance.
+  2. **Form-field mismatch observed at handoff:** `frontend/src/api.js` currently sends `locale`/`symptoms`/`photo` while `backend/app/api/v1.py` expects `language`/`symptoms_json`/`image` (tracked in `docs/handoffs/ROUND_4_ANTIGRAVITY.md`).
+  3. **Clinical review pending:** `configs/safety_rules.yaml` (`DRAFT_FOR_CLINICAL_REVIEW`) and `docs/FRONTEND_SAFETY_SPEC.md` require clinician sign-off before any non-research pilot; referral providers/booking remain placeholders.
 
 ---
 

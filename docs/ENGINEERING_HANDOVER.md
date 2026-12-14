@@ -32,16 +32,20 @@ pip install -e .
 
 ## 2. Common Verified Commands
 
-### 2.1 Frontend Static PWA Preview & Syntax Check
+### 2.1 Backend API & Frontend Static PWA Preview
 ```bash
-# Serve the bilingual EN/HI PWA locally (no backend or build step needed)
+# Terminal 1: Install backend deps & start FastAPI backend (port 8000)
+pip install -r backend/requirements.txt
+uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000 --reload
+
+# Terminal 2: Serve the bilingual EN/HI PWA locally (port 4173)
 python3 -m http.server 4173 --bind 127.0.0.1 --directory frontend
 
 # Verify JS syntax and manifest JSON
 for script in frontend/src/*.js frontend/sw.js; do node --check "$script" || exit; done
 python3 -m json.tool frontend/manifest.webmanifest
 ```
-Open `http://127.0.0.1:4173`. Note: PWA service worker and `getUserMedia` camera APIs require `localhost`/`127.0.0.1` or HTTPS.
+Open `http://127.0.0.1:4173` (and `http://127.0.0.1:8000/docs` for Swagger UI). See [docs/DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md) for Docker Compose and environment variables. Note: PWA service worker and `getUserMedia` camera APIs require `localhost`/`127.0.0.1` or HTTPS.
 
 ### 2.2 Dataset & Preprocessing Pipeline (Requires Local Kaggle Data)
 ```bash
@@ -92,8 +96,8 @@ python scripts/run_shortcut_bias_audit.py
 
 ## 3. Git Branch Integration Status `[VERIFIED]`
 
-- `main` (`f7921e1`, PR #2) unified `stabilize/phase-4.1-repo-handover` (`33d05e1`) with `origin/main` (`992ab9b`, PR #1 `docs/healthy-eye-data-audit`).
-- `fix/phase-4.3-engineering-reliability` (branched from `f7921e1`) adds Phase 4.3 reliability fixes, regression tests, shortcut-bias investigation, and [FRONTEND_SAFETY_SPEC.md](FRONTEND_SAFETY_SPEC.md).
+- `main` (`a39f414`, PR #5) merged Phase 4.4 training readiness (`feature/phase-4.4-training-readiness`).
+- `feature/round-4-backend-integration` (branched from `a39f414`) adds the Round 4 FastAPI backend (`backend/app/`, `backend/tests/`), `configs/safety_rules.yaml`, Docker Compose, frontend API/safety wiring, [SYSTEM_ARCHITECTURE.md](SYSTEM_ARCHITECTURE.md), [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md), [handoffs/ROUND_4_ANTIGRAVITY.md](handoffs/ROUND_4_ANTIGRAVITY.md), and [learning/ROUND_4_BACKEND_GUIDE.md](learning/ROUND_4_BACKEND_GUIDE.md).
 - **Note on public-data binaries:** `reports/public_data/v1/` manifests and charts are tracked in Git; `data/public_archives/`, `data/public_raw/`, and `data/public_prepared/v1/` (`2,951` PNGs) are gitignored and have been materialized and verified locally.
 
 ---

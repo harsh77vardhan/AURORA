@@ -47,7 +47,7 @@ To bridge this domain gap, AURORA adopts **Eye Diseases Classification** (`orvil
    guidance on seeking professional ophthalmic care.
 ```
 
-> **Important Research & Safety Disclaimer:** AURORA is a non-diagnostic screening and referral-support research project—**NOT clinically validated** and **NOT a replacement for an ophthalmologist**. There is currently **no backend service** (`backend/` is an empty placeholder) and **no ML integration in the frontend**. Internal Phase 4 test accuracy (`85.51%`, `n=283`) reflects a 2-epoch CPU verification run on cleaned web images and is **not** diagnostic accuracy or clinical reliability.
+> **Important Research & Safety Disclaimer:** AURORA is a non-diagnostic screening and referral-support research project—**NOT clinically validated** and **NOT a replacement for an ophthalmologist**. On `feature/round-4-backend-integration`, `backend/app/` provides a fail-closed FastAPI research API (`GET /health`, `GET /ready`, `GET /api/v1/capabilities`, `POST /api/v1/image-quality`, `POST /api/v1/screening`) connected to `frontend/src/{api,config,safety}.js` with deterministic red-flag escalation (`configs/safety_rules.yaml`, `DRAFT_FOR_CLINICAL_REVIEW`). Because no calibrated eye-visibility detector or calibrated classifier is active yet, non-urgent screenings fail closed to `UNABLE_TO_ASSESS` and never issue `GREEN` clearance. Internal Phase 4 test accuracy (`85.51%`, `n=283`) reflects a 2-epoch CPU verification run on cleaned web images and is **not** diagnostic accuracy or clinical reliability.
 
 ## Persistent Project Documentation
 
@@ -59,6 +59,10 @@ Start with these Phase 4.1 handover documents before running experiments or exte
 - [docs/ROADMAP.md](docs/ROADMAP.md) — Phased plan from Phase 4.1 stabilization through Phase 5–7 hardening
 - [docs/ENGINEERING_HANDOVER.md](docs/ENGINEERING_HANDOVER.md) — Environment setup, verified CLI commands, git merge guide, and bug backlog
 - [docs/DECISION_LOG.md](docs/DECISION_LOG.md) — Key decisions and documented corrections
+- [docs/SYSTEM_ARCHITECTURE.md](docs/SYSTEM_ARCHITECTURE.md) — End-to-end 11-stage pipeline, fail-closed adapters, and API design
+- [docs/DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md) — Local FastAPI/PWA startup, Docker Compose, env vars, and CPU rules
+- [docs/handoffs/ROUND_4_ANTIGRAVITY.md](docs/handoffs/ROUND_4_ANTIGRAVITY.md) — Round 4 backend/frontend integration handover and verified contracts
+- [docs/learning/ROUND_4_BACKEND_GUIDE.md](docs/learning/ROUND_4_BACKEND_GUIDE.md) — Beginner-friendly FastAPI, upload, and fail-closed safety guide
 - [context.md](context.md) — Concise repository handoff summary
 
 ## Project Structure
@@ -80,15 +84,19 @@ AURORA/
 └── logs/               # Runtime and training logs
 ```
 
-## Try the hackathon demo
+## Try the Research Prototype (Frontend + FastAPI Backend)
 
-The [Aurora PWA](frontend/README.md) includes an English and Hindi symptom flow, offline question audio, local photo capture, an on-screen report, and three fictional screening examples. **Demo limitations:** it has **zero ML or backend connection**; photo checks only verify `<=10 MB`, JPEG/PNG/WebP signatures, `image.decode()`, and a manual user checkbox; personal sessions always display `"No screening result"` and `"Local eye clinic"`, do **not** escalate red-flag symptoms (e.g., sudden vision loss, strong pain, eye injury) or support `"UNABLE TO ASSESS"`, and link urgent-care guidance to UK NHS (`nhs.uk`). Run it from the repository root:
+The [Aurora PWA](frontend/README.md) includes an English and Hindi symptom flow, offline question audio, local deterministic red-flag evaluation (`frontend/src/safety.js`), local photo capture, an on-screen report, and three fictional screening examples. It connects to the FastAPI backend (`backend/app/`, see [docs/DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md) and [backend/tests/](backend/tests/)) for `/api/v1/capabilities` and `/api/v1/screening`, failing closed to `UNABLE_TO_ASSESS` whenever quality gating or calibration is unavailable. Run both locally from the repository root:
 
 ```bash
+# Terminal 1: FastAPI backend
+uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000 --reload
+
+# Terminal 2: Static frontend PWA
 python3 -m http.server 4173 --bind 127.0.0.1 --directory frontend
 ```
 
-Open [http://127.0.0.1:4173](http://127.0.0.1:4173) and select **Start eye check** or **Explore sample results**. Read [context.md](context.md) and [docs/CURRENT_STATUS.md](docs/CURRENT_STATUS.md) for the project handoff, dependencies, and next steps.
+Open [http://127.0.0.1:4173](http://127.0.0.1:4173) and select **Start eye check** or **Explore sample results**. Read [context.md](context.md), [docs/CURRENT_STATUS.md](docs/CURRENT_STATUS.md), and [docs/handoffs/ROUND_4_ANTIGRAVITY.md](docs/handoffs/ROUND_4_ANTIGRAVITY.md) for the project handoff, dependencies, and next steps.
 
 ## Public Data Pipeline (research preparation)
 
