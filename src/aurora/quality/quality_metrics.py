@@ -6,27 +6,40 @@ def measure(image, max_side, *, regional=False):
     width, height = image.size
     gray = image.convert("L")
     gray.thumbnail((max_side, max_side), Image.Resampling.LANCZOS)
-    a = np.asarray(gray, dtype=np.float64)
+    luma = np.asarray(gray)
+    a = luma.astype(np.float64)
+    histogram = np.bincount(luma.ravel(), minlength=256)
+    cumulative = histogram.cumsum()
+    sample_count = 0
     if min(a.shape) >= 3:
         lap = (
             a[:-2, 1:-1] + a[2:, 1:-1] + a[1:-1, :-2] + a[1:-1, 2:] - 4 * a[1:-1, 1:-1]
         )
         sharpness = float(lap.var())
+        sample_count = lap.size
     else:
         sharpness = 0.0
-    result = dict(
-        width=width,
-        height=height,
-        analysis_width=gray.width,
-        analysis_height=gray.height,
-        brightness=float(a.mean()),
-        contrast=float(a.std()),
-        sharpness=sharpness,
-        dark_fraction=float((a <= 15).mean()),
-        bright_fraction=float((a >= 240).mean()),
-    )
+    result = {
+        "width": width,
+        "height": height,
+        "analysis_width": gray.width,
+        "analysis_height": gray.height,
+        "brightness": float(a.mean()),
+        "contrast": float(a.std()),
+        "sharpness": sharpness,
+        "sharpness_sample_count": sample_count,
+        "dark_fraction": float(cumulative[15] / luma.size),
+        "bright_fraction": float((luma.size - cumulative[239]) / luma.size),
+        "luma_percentiles": {
+            name: int(np.searchsorted(cumulative, percentile * luma.size))
+            for name, percentile in (("p10", 0.1), ("p50", 0.5), ("p90", 0.9))
+        },
+    }
     if regional and min(a.shape) >= 3:
-        result["experimental_signals"] = _regional_signals(a)
+        signals = _regional_signals(a)
+        contrast = result["contrast"]
+        signals["contrast_normalized_sharpness"] = sharpness / contrast**2 if contrast else None
+        result["experimental_signals"] = signals
     return result
 
 
