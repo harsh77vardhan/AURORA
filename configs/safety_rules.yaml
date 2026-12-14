@@ -1,0 +1,126 @@
+# AURORA Safety & Red-Flag Escalation Rules
+# Non-Diagnostic Boundary: AURORA is an anterior eye screening and referral-support
+# research prototype. It is NOT clinically validated and NOT a diagnostic medical device.
+
+status: "DRAFT_FOR_CLINICAL_REVIEW"
+clinically_validated: false
+version: "0.1.0-draft"
+
+policy:
+  require_clinical_review: true
+  allow_unvalidated_green_clearance: false
+  bypass_image_and_ml_on_urgent: true
+
+non_diagnostic_notice:
+  en: >-
+    AURORA is a research prototype for anterior eye screening and referral support.
+    It is not clinically validated, does not provide a medical diagnosis, and never
+    issues unvalidated low-risk (GREEN) clinical clearance.
+  hi: >-
+    AURORA अग्रिम नेत्र जांच और रेफरल सहायता के लिए एक शोध प्रोटोटाइप है।
+    यह चिकित्सकीय रूप से मान्य नहीं है, कोई चिकित्सीय निदान नहीं देता है, और कभी भी
+    अमान्य कम-जोखिम (GREEN) क्लियरेंस जारी नहीं करता है।
+
+urgent_red_flags:
+  - id: "sudden_vision_loss"
+    description: "Sudden loss or major sudden change in vision"
+    condition:
+      field: "vision"
+      equals: "sudden"
+  - id: "severe_eye_pain"
+    description: "Strong or severe eye pain"
+    condition:
+      field: "pain"
+      equals: "strong"
+  - id: "eye_injury_or_foreign_body"
+    description: "Recent eye injury, trauma, or foreign body in the eye"
+    condition:
+      field: "injury"
+      equals: "yes"
+  - id: "chemical_exposure"
+    description: "Chemical, cleaner, or liquid splash into the eye"
+    condition:
+      field: "chemical_exposure"
+      equals: "yes"
+  - id: "photophobia_with_strong_pain"
+    description: "Light sensitivity (photophobia) combined with strong eye pain"
+    condition:
+      all_of:
+        - field: "symptoms"
+          contains: "light"
+        - field: "pain"
+          equals: "strong"
+  - id: "contact_lens_with_strong_pain"
+    description: "Contact lens wear combined with strong eye pain"
+    condition:
+      all_of:
+        - field: "contact_lens"
+          equals: "yes"
+        - field: "pain"
+          equals: "strong"
+
+messages:
+  urgent_red:
+    en:
+      title: "Urgent eye care recommended"
+      summary: >-
+        Your symptom responses include an urgent warning sign. Seek immediate
+        in-person evaluation at an emergency eye care service or hospital.
+      do_not_delay_note: >-
+        Do not delay urgent care to obtain an image. A normal-looking external
+        eye photo cannot rule out internal or sight-threatening eye conditions.
+      provider_type: "Emergency eye care service"
+      emergency_guidance: >-
+        Contact local emergency medical services (such as 112 in India or your
+        local emergency number) or go to the nearest emergency eye hospital immediately.
+    hi:
+      title: "तत्काल नेत्र देखभाल की सलाह"
+      summary: >-
+        आपके लक्षणों में तत्काल चेतावनी संकेत शामिल हैं। कृपया तुरंत नजदीकी
+        आपातकालीन नेत्र सेवा या अस्पताल में प्रत्यक्ष जांच कराएं।
+      do_not_delay_note: >-
+        फोटो लेने के लिए तत्काल देखभाल में देरी न करें। सामान्य दिखने वाली बाहरी
+        आंख की फोटो आंतरिक या दृष्टि के लिए खतरनाक समस्या को खारिज नहीं कर सकती।
+      provider_type: "आपातकालीन नेत्र सेवा"
+      emergency_guidance: >-
+        स्थानीय आपातकालीन चिकित्सा सेवाओं (जैसे भारत में 112 या अपने स्थानीय
+        आपातकालीन नंबर) से संपर्क करें या तुरंत नजदीकी आपातकालीन नेत्र अस्पताल जाएं।
+
+  unable_to_assess:
+    en:
+      title: "Unable to assess"
+      summary: >-
+        AURORA cannot complete an automated screening assessment from the
+        current inputs.
+      retake_guidance: >-
+        Move to even lighting, hold the camera steady, and frame one eye clearly
+        without glare or obstructions.
+      next_step: >-
+        If you have eye discomfort or vision concerns, consult a qualified eye
+        care professional.
+    hi:
+      title: "आकलन करने में असमर्थ"
+      summary: >-
+        वर्तमान इनपुट के आधार पर AURORA स्वचालित जांच आकलन पूरा नहीं कर सकता।
+      retake_guidance: >-
+        समान रोशनी में जाएं, कैमरा स्थिर रखें, और बिना चकाचौंध या रुकावट के
+        एक आंख को स्पष्ट रूप से फ्रेम करें।
+      next_step: >-
+        यदि आपको आंख में तकलीफ या दृष्टि संबंधी चिंता है, तो योग्य नेत्र विशेषज्ञ
+        से परामर्श लें।
+
+  experimental_research:
+    en:
+      title: "Experimental research screening output only"
+      summary: >-
+        This experimental model output is for research evaluation only. It is
+        not clinically validated, not a medical diagnosis, and not a low-risk clearance.
+      next_step: >-
+        Discuss any eye symptoms or concerns with a qualified eye care professional.
+    hi:
+      title: "केवल प्रयोगात्मक शोध जांच परिणाम"
+      summary: >-
+        यह प्रयोगात्मक मॉडल परिणाम केवल शोध मूल्यांकन के लिए है। यह चिकित्सकीय
+        रूप से मान्य नहीं है, कोई निदान नहीं है, और कम-जोखिम प्रमाणन नहीं है।
+      next_step: >-
+        किसी भी आंख के लक्षण या चिंता के बारे में योग्य नेत्र विशेषज्ञ से चर्चा करें।
