@@ -2,15 +2,18 @@
 
 from __future__ import annotations
 
+import csv
 import hashlib
 import json
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 import torch
+import yaml
 
 SCRIPTS_DIR = Path(__file__).resolve().parents[1] / "scripts"
 if str(SCRIPTS_DIR) not in sys.path:
@@ -75,6 +78,104 @@ class TestGpuTrainingWorkflow(unittest.TestCase):
             )
             self.assertIn("model_state_dict", best_ckpt)
             self.assertIn("class_to_idx", best_ckpt)
+
+    def _candidate_rows(self, root):
+        rows = []
+        for split in ("train", "val", "test"):
+            for label in ("Abnormal", "Normal"):
+                path = root / f"{split}-{label}.png"
+                path.touch()
+                rows.append({
+                    "split": split, "label": "Cataract", "binary_label": label,
+                    "label_status": "include", "image_path": str(path),
+                    "group_id": path.stem, "sha256": hashlib.sha256(path.stem.encode()).hexdigest(),
+                })
+        return rows
+
+    def _load_candidate_rows(self, root, rows, **columns):
+        path = root / "candidate.csv"
+        with path.open("w", newline="") as stream:
+            writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
+            writer.writeheader()
+            writer.writerows(rows)
+        return gpu_pipe.build_dataloaders_from_manifest(
+            path, gpu_pipe.PreprocessingConfig(), ("Abnormal", "Normal"), None, 2, 0, False, 42,
+            **columns,
+        )
+
+    def test_candidate_rejects_group_and_digest_leakage(self):
+        for field in ("group_id", "sha256"):
+            with tempfile.TemporaryDirectory() as scratch, self.subTest(field=field):
+                root = Path(scratch)
+                rows = self._candidate_rows(root)
+                rows[-1][field] = rows[0][field]
+                with self.assertRaisesRegex(ValueError, f"{field} .* crosses"):
+                    self._load_candidate_rows(root, rows, label_column="binary_label")
+
+    def test_candidate_respects_binary_labels_and_explicit_curation(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch)
+            rows = self._candidate_rows(root)
+            rows[-1]["label_status"] = "exclude"
+            with self.assertRaisesRegex(ValueError, "configured status column"):
+                self._load_candidate_rows(
+                    root, rows, label_column="binary_label",
+                    status_column="missing", allowed_statuses=("include",),
+                )
+            _, classes, counts = self._load_candidate_rows(
+                root, rows, label_column="binary_label",
+                status_column="label_status", allowed_statuses=("include",),
+            )
+            self.assertEqual(classes, {"Abnormal": 0, "Normal": 1})
+            self.assertEqual(counts["test"].get("Normal", 0), 0)
+
+    def test_stage_one_early_stop_still_runs_stage_two(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch)
+            config = root / "config.yaml"
+            config.write_text(yaml.safe_dump({
+                "model": {"class_names": ["Abnormal", "Normal"], "num_classes": 2, "pretrained": False},
+                "training": {
+                    "device": "cpu", "stage1": {"epochs": 3}, "stage2": {"epochs": 3},
+                    "early_stopping": {"monitor": "val_loss", "patience": 1},
+                },
+            }))
+            args = gpu_pipe.parse_args([
+                "--config", str(config), "--manifest", str(root / "mock.csv"), "--output-dir", scratch,
+            ])
+            classes = {"Abnormal": 0, "Normal": 1}
+            model = torch.nn.Linear(1, 2)
+            fake_loader = {split: [] for split in ("train", "val", "test")}
+            counts = {split: {"Normal": 2, "Abnormal": 2} for split in fake_loader}
+            stats = {"accuracy": 0.5, "macro_f1": 0.5, "roc_auc_macro_ovr": 0.5}
+            metrics = dict(stats, binary_abnormal_vs_normal={
+                "sensitivity": 0.5, "specificity": 0.5, "binary_roc_auc": 0.5,
+            })
+            metrics_path, report_path = root / "metrics.json", root / "report.txt"
+            metrics_path.touch()
+            outputs = {"metrics_json": str(metrics_path), "classification_report_txt": str(report_path)}
+            with (
+                patch.object(gpu_pipe, "build_dataloaders_from_manifest", return_value=(fake_loader, classes, counts)),
+                patch.object(gpu_pipe, "build_model", return_value=(model, "mock-model")),
+                patch.object(gpu_pipe, "unfreeze_backbone"),
+                patch.object(gpu_pipe, "build_scheduler"),
+                patch.object(gpu_pipe, "_run_epoch", side_effect=lambda **call: dict(stats, loss=call["epoch_idx"])),
+                patch.object(gpu_pipe, "evaluate_with_binary_metrics", return_value=metrics),
+                patch.object(gpu_pipe, "save_evaluation_artifacts", return_value=outputs),
+                patch.object(gpu_pipe, "load_checkpoint_for_inference", return_value=(model, classes, {})),
+            ):
+                # Use a serializable config in the checkpoint when mocking the scheduler.
+                gpu_pipe.build_scheduler.return_value.state_dict.return_value = {}
+                history = gpu_pipe.run_pipeline(args)["history"]
+            self.assertEqual([item["stage"] for item in history], ["stage_1", "stage_1", "stage_2"])
+
+    def test_disease_inference_refuses_wrong_checkpoint_digest(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            file = Path(scratch) / "checkpoint.pt"
+            file.write_bytes(b"unverified checkpoint")
+            with patch.object(torch, "load") as load, self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
+                gpu_pipe.load_checkpoint_for_inference(file, expected_sha256="0" * 64)
+            load.assert_not_called()
 
     def test_class_weights_strategies(self) -> None:
         """Verify sqrt_inverse, balanced, and none class weighting calculations."""

@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from hashlib import sha256
+from io import BytesIO
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 import torch
-import torch.nn as nn
 from PIL import Image
+from torch import nn
 
 from aurora.models.model import build_model
 
@@ -15,14 +18,20 @@ from aurora.models.model import build_model
 def load_checkpoint_for_inference(
     checkpoint_path: Path | str,
     device: torch.device | str = "cpu",
+    *,
+    expected_sha256: str | None = None,
 ) -> tuple[nn.Module, dict[str, int], dict[str, Any]]:
     """Load a saved AURORA checkpoint and return ``(model, class_to_idx, metadata)``."""
     ckpt_path = Path(checkpoint_path)
     if not ckpt_path.exists():
         raise FileNotFoundError(f"Checkpoint not found: {ckpt_path}")
 
+    encoded = ckpt_path.read_bytes()
+    digest = sha256(encoded).hexdigest()
+    if expected_sha256 is not None and digest != expected_sha256.lower():
+        raise ValueError(f"Checkpoint SHA-256 mismatch: {ckpt_path}")
     resolved_device = torch.device(device)
-    payload = torch.load(ckpt_path, map_location=resolved_device, weights_only=True)
+    payload = torch.load(BytesIO(encoded), map_location=resolved_device, weights_only=True)
 
     architecture = str(payload["architecture"])
     num_classes = int(payload["num_classes"])
@@ -42,6 +51,7 @@ def load_checkpoint_for_inference(
     model.eval()
 
     metadata = {
+        "checkpoint_sha256": digest,
         "epoch": payload.get("epoch"),
         "architecture": architecture,
         "best_metric": payload.get("best_metric"),
