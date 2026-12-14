@@ -1,11 +1,11 @@
-from hashlib import sha256
 import json
+import unittest
+from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
-import unittest
 
-from PIL import Image, ImageDraw
 import torch
+from PIL import Image, ImageDraw
 from torch.utils.data import DataLoader
 
 from aurora.quality import QualityConfig, assess_image
@@ -160,10 +160,13 @@ class EyeDetectorTests(unittest.TestCase):
             self.assertTrue(torch.isfinite(output["boxes"]).all())
             self.assertTrue((output["boxes"] >= 0).all() and (output["boxes"] <= 1).all())
             self.assertTrue((output["boxes"][:, 2:] > output["boxes"][:, :2]).all())
+            checkpoint_candidates = []
             history = fit(
                 model, training, validation,
                 config=TrainingConfig(epochs=1, max_train_batches=1, max_validation_batches=1),
+                on_best=lambda candidate: checkpoint_candidates.append(candidate.training),
             )
+            self.assertEqual(checkpoint_candidates, [False])
             self.assertTrue(any(
                 not torch.equal(original, trained)
                 for original, trained in zip(before, model.parameters(), strict=True)
@@ -211,6 +214,7 @@ class EyeDetectorTests(unittest.TestCase):
             "box_known": torch.tensor([True, True, False, False, False, True, True]),
             "bbox": torch.tensor([target, target, [0.0] * 4, [0.0] * 4, [0.0] * 4, target, target]),
             "content_bounds": torch.tensor([[0.0, 0.25, 1.0, 0.75]] * 7),
+            "source_id": ["a", "a", "b", "b", "b", "a", "a"],
             "full_face": torch.tensor([0, 1, 0, 0, -1, 0, 0]),
             "partial_crop": torch.tensor([0, 1, -1, -1, -1, 0, 0]),
             "obstruction": torch.tensor([0, 0, -1, -1, -1, 1, 0]),
@@ -232,6 +236,10 @@ class EyeDetectorTests(unittest.TestCase):
         ):
             with self.subTest(metric=key):
                 self.assertEqual(metrics[key], expected)
+        self.assertEqual(metrics["presence_f1"], 8 / 9)
+        self.assertEqual(metrics["by_source_id"]["b"]["false_positive_rate"], 0.5)
+        self.assertEqual(metrics["confusion_counts"]["true_negative"], 1)
+        self.assertEqual(metrics["emitted_iou_quartiles"], [0.625, 0.75, 0.875])
         self.assertEqual(metrics["strata"]["full_face"]["abstention_rate"], 1)
         self.assertEqual(metrics["strata"]["partial_crop"]["localization_recall_at_0_5"], 0)
         self.assertEqual(metrics["strata"]["obstruction"]["abstention_rate"], 1)

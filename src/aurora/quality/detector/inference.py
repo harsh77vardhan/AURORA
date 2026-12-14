@@ -1,10 +1,10 @@
 """Offline checkpoint I/O and the fail-closed experimental EyeDetector adapter."""
 
+import re
 from dataclasses import asdict, fields
 from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
-import re
 from tempfile import NamedTemporaryFile
 
 import torch
@@ -12,7 +12,6 @@ import torch
 from ..eye_detection import EyeDetection
 from .data import prepare_image
 from .model import DetectorConfig, EyeLocalizationModel, route_predictions
-
 
 CHECKPOINT_VERSION = 1
 MAX_CHECKPOINT_BYTES = 32 * 1024 * 1024
@@ -63,7 +62,9 @@ def _load_checkpoint(path, expected_sha256, allow_synthetic):
         raise ValueError("Detector checkpoint data kind is unavailable for this experiment")
 
     config_values = checkpoint["config"]
-    if type(config_values) is not dict or set(config_values) != {f.name for f in fields(DetectorConfig)}:
+    fields_now = {field.name for field in fields(DetectorConfig)}
+    fields_v1 = fields_now - {"imagenet_normalization"}
+    if type(config_values) is not dict or set(config_values) not in (fields_now, fields_v1):
         raise ValueError("Unexpected detector configuration fields")
     model = EyeLocalizationModel(DetectorConfig(**config_values))
     state = checkpoint["state_dict"]
@@ -95,9 +96,8 @@ class LearnedEyeDetector:
                 self._model, self._data_kind = _load_checkpoint(
                     model_path, expected_sha256, allow_synthetic,
                 )
-            except Exception:
-                # Missing/incompatible artifacts and optional backend errors are unavailable.
-                pass
+            except Exception:  # noqa: BLE001 - Optional native backends fail closed.
+                return
 
     @property
     def available(self):
@@ -120,6 +120,6 @@ class LearnedEyeDetector:
                     return EyeDetection("eye_detected", box)
             if negative[0] and self._data_kind == "reviewed_research":
                 return EyeDetection("not_eye")
-        except Exception:
+        except Exception:  # noqa: BLE001 - Treat inference backend failures as abstentions.
             return EyeDetection("uncertain")
         return EyeDetection("uncertain")

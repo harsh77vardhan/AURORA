@@ -13,6 +13,7 @@ class DetectorConfig:
     negative_threshold: float = 0.2
     presence_threshold: float = 0.8
     localization_threshold: float = 0.8
+    imagenet_normalization: bool = False
 
     def __post_init__(self):
         if (
@@ -26,6 +27,8 @@ class DetectorConfig:
         )
         if any(type(value) not in (int, float) or not 0 < value < 1 for value in thresholds):
             raise ValueError("Detector thresholds must be finite numbers between zero and one")
+        if type(self.imagenet_normalization) is not bool:
+            raise ValueError("imagenet_normalization must be boolean")
         if self.negative_threshold >= self.presence_threshold:
             raise ValueError("The negative threshold must be lower than the presence threshold")
 
@@ -53,6 +56,10 @@ class EyeLocalizationModel(nn.Module):
             self.box_head.bias.copy_(torch.tensor([-1.0, -1.0, 1.0, 1.0]))
 
     def forward(self, images):
+        if self.config.imagenet_normalization:
+            mean = images.new_tensor((0.485, 0.456, 0.406)).view(1, 3, 1, 1)
+            std = images.new_tensor((0.229, 0.224, 0.225)).view(1, 3, 1, 1)
+            images = (images - mean) / std
         features = self.features(images)
         region = self.region_features(features)
         raw_edges = self.box_head(region).sigmoid()

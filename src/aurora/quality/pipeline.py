@@ -1,3 +1,4 @@
+from math import isfinite
 from time import perf_counter
 
 from PIL import Image
@@ -10,7 +11,7 @@ from .quality_metrics import measure
 from .schemas import QualityResult
 
 
-def assess_image(path, config=None, detector=None):
+def assess_image(path, config=None, detector=None, *, quality_predictor=None):
     """Run experimental quality checks with fail-closed eye eligibility."""
     start = perf_counter()
     c = config if config is not None else QualityConfig()
@@ -36,6 +37,23 @@ def assess_image(path, config=None, detector=None):
         return result("REJECT", "not_evaluated", {}, ["invalid_input"], "Input not decoded")
 
     metrics = {"whole_image": measure(im, c.analysis_max_side)}
+
+    def measure_advisory(raster, scope):
+        if quality_predictor is None:
+            return
+        try:
+            scores = quality_predictor(raster.copy())
+            measurements = {
+                name: value for name, value in scores.items()
+                if isinstance(name, str) and type(value) in (int, float)
+                and isfinite(value) and 0 <= value <= 1
+            }
+        except Exception:  # noqa: BLE001 - An optional predictor cannot interrupt assessment.
+            measurements = {}
+        metrics["learned_quality"] = {
+            "status": "experimental" if measurements else "unavailable",
+            "scope": scope, "scores": measurements,
+        }
     try:
         detection = detector(im.copy()) if detector is not None else unavailable_detector(im)
         if not isinstance(detection, EyeDetection) or detection.status not in {
@@ -46,13 +64,14 @@ def assess_image(path, config=None, detector=None):
             detection.bbox is not None or detection.visibility_established is not False
         ):
             raise ValueError("Contradictory detector response")
-    except Exception:
+    except Exception:  # noqa: BLE001 - An injected detector may fail outside this module.
         detection = EyeDetection("uncertain")
 
     eye = detection.status
     if eye == "not_eye":
         return result("REJECT", eye, metrics, ["not_eye"], "Detector decision is provisional")
     if eye != "eye_detected":
+        measure_advisory(im, "whole_image")
         issues = quality_problems(metrics["whole_image"], c)
         return result(
             "UNCERTAIN", eye, metrics, issues + ["eye_not_established"],
@@ -65,7 +84,9 @@ def assess_image(path, config=None, detector=None):
             "UNCERTAIN", "uncertain", metrics, ["visibility_uncertain"], "Invalid eye region",
         )
 
-    metrics["eye_region"] = measure(im.crop(b), c.analysis_max_side, regional=True)
+    region = im.crop(b)
+    metrics["eye_region"] = measure(region, c.analysis_max_side, regional=True)
+    measure_advisory(region, "eye_region")
     metrics["eye_region"]["border_margin_px"] = min(b[0], b[1], im.width - b[2], im.height - b[3])
     metrics["eye_region"]["image_area_fraction"] = (
         (b[2] - b[0]) * (b[3] - b[1]) / (im.width * im.height)

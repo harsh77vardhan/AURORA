@@ -70,3 +70,7 @@ See the [learned image quality evaluation plan](IMAGE_QUALITY_LEARNED_MODEL_PLAN
 ## Phase 6.2 dedicated detector
 
 The shared-feature experimental detector uses the same EyeDetector interface and EXIF-oriented box convention. The [experiment report](EYE_LOCALIZATION_EXPERIMENT.md) covers its checkpoint option, routing, results and validation requirements. See the [Muse conversion specification](EYE_LOCALIZATION_DATA.md) for the model's use of the version 1 JSONL contract.
+
+## Round 4 research integration
+
+The detector pilot checks annotation schema and source permissions before training. The optional learned quality predictor adds scoped measurements while the existing gate retains authority over retake and eligibility decisions. [Evaluation and CPU evidence](ROUND_4_AI_EVALUATION.md) · [Dataset readiness and pilot prerequisites](ROUND_4_DATA_READINESS.md)

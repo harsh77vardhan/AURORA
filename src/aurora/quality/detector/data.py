@@ -1,22 +1,21 @@
 """Offline JSONL loading and reversible geometry for the experimental detector."""
 
-from dataclasses import dataclass
-from hashlib import sha256
 import json
 import math
-from pathlib import Path
 import re
+from dataclasses import dataclass
+from hashlib import sha256
+from pathlib import Path
 from urllib.parse import urlsplit
 
 import numpy as np
-from PIL import Image, ImageOps
 import torch
+from PIL import Image, ImageOps
 from torch.utils.data import Dataset
 
 from ..config import QualityConfig
 from ..eye_detection import EyeBox, valid_eye_box
 from ..image_validation import decode_image_payload, read_image_payload
-
 
 Box = tuple[float, float, float, float]
 _LABELS = {"no": 0.0, "yes": 1.0, "unknown": -1.0}
@@ -286,13 +285,15 @@ def validate_split_groups(records) -> None:
                 raise ValueError(f"{field} {value!r} crosses {prior} and {record.split}")
 
     validated = set()
-    for image_id in parent_by_id:
-        lineage = set()
-        while image_id in parent_by_id and image_id not in validated:
-            if image_id in lineage:
-                raise ValueError(f"Cycle in derivative lineage at {image_id!r}")
-            lineage.add(image_id)
-            image_id = parent_by_id[image_id]
+    for image_id, parent in parent_by_id.items():
+        if image_id in validated:
+            continue
+        lineage = {image_id}
+        while parent in parent_by_id and parent not in validated:
+            if parent in lineage:
+                raise ValueError(f"Cycle in derivative lineage at {parent!r}")
+            lineage.add(parent)
+            parent = parent_by_id[parent]
         validated.update(lineage)
 
 
@@ -315,8 +316,7 @@ class EyeDetectionDataset(Dataset):
     def __len__(self) -> int:
         return len(self.records)
 
-    def __getitem__(self, index: int) -> dict[str, torch.Tensor]:
-        record = self.records[index]
+    def read_image(self, record):
         path = self.image_root / record.image_id
         if path.is_symlink() or not path.is_file():
             raise ValueError(f"Image asset must be a regular local file: {record.image_id}")
@@ -326,7 +326,11 @@ class EyeDetectionDataset(Dataset):
         image = decode_image_payload(payload, self._quality_config)
         if image.size != (record.width, record.height):
             raise ValueError(f"EXIF-oriented dimensions do not match the manifest: {record.image_id}")
-        pixels, geometry = prepare_image(image, self.image_size)
+        return image
+
+    def __getitem__(self, index: int):
+        record = self.records[index]
+        pixels, geometry = prepare_image(self.read_image(record), self.image_size)
 
         reviewed = record.reviewer_agreement != "disagreed"
         presence = _LABELS[record.eye_present] if reviewed else -1.0
@@ -340,6 +344,8 @@ class EyeDetectionDataset(Dataset):
 
         return {
             "image": pixels,
+            "source_id": record.source_id,
+            "capture_modality": record.capture_modality,
             "eye_present": torch.tensor(presence, dtype=torch.float32),
             "bbox": torch.tensor(bbox, dtype=torch.float32),
             "box_known": torch.tensor(box_known),
