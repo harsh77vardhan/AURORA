@@ -31,8 +31,15 @@ VARIANT_FIELDNAMES = [
     "split",
     "label",
     "binary_label",
+    "intended_label_column",
     "original_label",
     "label_status",
+    "curation_status",
+    "label_provenance",
+    "medical_review_status",
+    "research_eligibility",
+    "clinical_validation_status",
+    "patient_id_available",
     "group_id",
     "sha256",
     "width",
@@ -54,6 +61,20 @@ def compute_resolution_band(width: int, height: int) -> tuple[int, str]:
     return min_side, "224px_or_more"
 
 
+def _curation_fields_for_variant(variant_id: str, label_status: str) -> dict[str, str]:
+    is_leaky_ref = variant_id == "01_original_baseline_reference"
+    intended_col = "binary_label" if variant_id in {"04_resolution_balanced_v1", "05_binary_normal_vs_abnormal_v1"} else "label"
+    return {
+        "intended_label_column": intended_col,
+        "curation_status": "leaky_reference_only" if is_leaky_ref else "research_retained",
+        "label_provenance": label_status or "upstream_public_label",
+        "medical_review_status": "unreviewed",
+        "research_eligibility": "prohibited_leaky_reference" if is_leaky_ref else "research_only",
+        "clinical_validation_status": "not_clinically_validated",
+        "patient_id_available": "false",
+    }
+
+
 def _normalize_row(
     *,
     variant_id: str,
@@ -72,6 +93,7 @@ def _normalize_row(
 ) -> dict[str, Any]:
     min_side, resolution_band = compute_resolution_band(width, height)
     binary_label = "Normal" if label == "Normal" else "Abnormal"
+    curation = _curation_fields_for_variant(variant_id, label_status)
     return {
         "variant_id": variant_id,
         "image_id": image_id,
@@ -81,6 +103,7 @@ def _normalize_row(
         "binary_label": binary_label,
         "original_label": original_label,
         "label_status": label_status,
+        **curation,
         "group_id": group_id,
         "sha256": sha256,
         "width": int(width),
@@ -160,7 +183,14 @@ def load_clean_manifest(
 
 
 def _clone_with_variant(rows: list[dict[str, Any]], variant_id: str) -> list[dict[str, Any]]:
-    return [{**row, "variant_id": variant_id} for row in rows]
+    return [
+        {
+            **row,
+            "variant_id": variant_id,
+            **_curation_fields_for_variant(variant_id, str(row.get("label_status", "upstream_public_label"))),
+        }
+        for row in rows
+    ]
 
 
 def build_resolution_balanced_rows(rows: list[dict[str, Any]], seed: int) -> list[dict[str, Any]]:

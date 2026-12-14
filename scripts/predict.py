@@ -51,7 +51,13 @@ def parse_args() -> argparse.Namespace:
         "--checkpoint",
         type=Path,
         default=None,
-        help="Optional checkpoint override (default: models/checkpoints/best_model.pt).",
+        help="Optional checkpoint override (defaults to checkpoints.checkpoint_dir / best_filename).",
+    )
+    parser.add_argument(
+        "--expected-sha256",
+        type=str,
+        default=None,
+        help="Optional expected 64-char hex SHA-256 checksum for checkpoint verification.",
     )
     return parser.parse_args()
 
@@ -80,7 +86,7 @@ def format_prediction_output(result: dict[str, object]) -> str:
 
 
 def resolve_checkpoint_path(explicit_checkpoint: Path | None, train_cfg: TrainingConfig) -> Path:
-    """Resolve checkpoint path; never silently fall back when ``--checkpoint`` is explicit."""
+    """Resolve checkpoint path strictly without silent fallback across experiments."""
     if explicit_checkpoint is not None:
         if not explicit_checkpoint.exists():
             raise FileNotFoundError(f"Explicit checkpoint not found: '{explicit_checkpoint}'")
@@ -88,10 +94,8 @@ def resolve_checkpoint_path(explicit_checkpoint: Path | None, train_cfg: Trainin
 
     checkpoint_path = train_cfg.checkpoints.checkpoint_dir / train_cfg.checkpoints.best_filename
     if not checkpoint_path.exists():
-        checkpoint_path = DEFAULT_CHECKPOINT_PATH
-    if not checkpoint_path.exists():
         raise FileNotFoundError(
-            f"Model checkpoint not found: '{checkpoint_path}'. "
+            f"Configured model checkpoint not found: '{checkpoint_path}'. "
             "Train a model first or pass --checkpoint."
         )
     return checkpoint_path
@@ -121,7 +125,15 @@ def main() -> int:
     eval_transform = build_eval_transforms(prep_cfg)
 
     try:
-        model, class_to_idx, _ = load_checkpoint_for_inference(checkpoint_path, device=device)
+        model, class_to_idx, ckpt_meta = load_checkpoint_for_inference(
+            checkpoint_path,
+            device=device,
+            expected_sha256=args.expected_sha256,
+        )
+        print(
+            f"Loaded checkpoint: {checkpoint_path} (sha256={ckpt_meta['sha256']})",
+            file=sys.stderr,
+        )
         idx_to_class = {idx: name for name, idx in class_to_idx.items()}
         result = predict_image(
             model=model,
@@ -131,7 +143,7 @@ def main() -> int:
             device=device,
         )
     except (UnidentifiedImageError, OSError, ValueError) as exc:
-        print(f"Error: Unable to process image '{image_path}': {exc}", file=sys.stderr)
+        print(f"Error: Unable to process '{image_path}': {exc}", file=sys.stderr)
         return 1
 
     print(format_prediction_output(result))

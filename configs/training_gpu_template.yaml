@@ -10,11 +10,15 @@ experiment:
   experiments_dir: "experiments"
 
 data:
-  # Optional candidate manifest CSV (e.g. reports/public_data/v1/manifest.csv).
+  # Optional candidate manifest CSV (e.g. reports/candidate_datasets/v1/variants/02_expanded_v1_corpus.csv).
   # When null, falls back to train/val/test directories in preprocessing_config.
   candidate_manifest: null
   prepared_root: "data/public_prepared/v1"
   normal_class_name: "Normal"
+  label_column: "label"  # Supported: "label" (multiclass) or "binary_label" (Normal vs Abnormal)
+  allowed_curation_statuses:
+    - "research_retained"
+  verify_file_checksums: true
 
 model:
   architecture: "mobilenet_v3_large"
@@ -70,13 +74,13 @@ training:
   resume_from: null
 
 checkpoints:
-  checkpoint_dir: "models/checkpoints"
-  trained_dir: "models/trained"
+  checkpoint_dir: "models/checkpoints/gpu_v1"
+  trained_dir: "models/trained/gpu_v1"
   best_filename: "best_model.pt"
   last_filename: "last_model.pt"
   export_filename: "aurora_mobilenet_v3_large_gpu_v1.pt"
   checksum_manifest_filename: "artifact_checksums.json"
 
 evaluation:
-  reports_dir: "reports/model"
+  reports_dir: "reports/model/gpu_v1"
   eval_split: "test"

@@ -102,14 +102,27 @@ Any future learned or landmark-based eye detector plugged into `assess_image(...
 
 ### 3.3 Disease Inference Pipeline (`src/aurora/models/inference.py`)
 Current `src/aurora/models/inference.py` exposes:
-- `load_checkpoint_for_inference(checkpoint_path, device="cpu") -> (model, class_to_idx, metadata)` (strictly `weights_only=True`).
+- `load_checkpoint_for_inference(checkpoint_path, device="cpu", expected_sha256=None) -> (model, class_to_idx, metadata)` (strictly `weights_only=True`, hashing and deserializing the exact same verified bytes, returning `sha256` and provenance metadata).
+- `decode_image_bounded(source, max_bytes=10_000_000, max_pixels=16_000_000) -> Image.Image` (delegates to `aurora.quality.image_validation.decode_image` when available, otherwise enforces identical byte/pixel/format/EXIF/transparency bounds locally).
+- `predict_pil_image(model, image, transform, idx_to_class, device="cpu") -> dict`
 - `predict_batch(model, images, idx_to_class, device="cpu") -> list[dict]`
-- `predict_image(model, image_path, transform, idx_to_class, device="cpu") -> dict`
+- `predict_image(model, image_path, transform, idx_to_class, device="cpu") -> dict` (enforces `decode_image_bounded` before transform).
 
-**Integration Contract (Phase 5+/6+):**
-1. **Pre-Inference Gate:** Before calling `predict_image(...)` (or in a wrapper `screen_image(...)` that composes `assess_image` + `predict_image`), run `quality_result = assess_image(image_path, config, detector)`.
-2. **ROI Cropping (Future):** When `quality_result.status == "ACCEPT"` and `quality_result.eye_bbox` is present, crop/pad using `eye_bbox` consistently with training preprocessing rather than feeding arbitrary full-face backgrounds.
-3. **Checkpoint Compatibility:** Inference wrappers must continue to enforce `weights_only=True` and preserve `class_to_idx` mapping from the checkpoint payload.
+**Integration Contract & Pinned Provenance (Round 4 Audit Remediation):**
+1. **Pinned Model Versions & Hashes:**
+   - **CPU Baseline (`aurora_mobilenet_v3_large_baseline`):** `models/checkpoints/best_model.pt` and `models/trained/aurora_mobilenet_v3_large_baseline.pt` (`sha256: 3e4eceb83c159f9ae38ff4117f89b141f24d00ae30d0a0f5dc113395afdcf368`), `models/checkpoints/last_model.pt` (`sha256: 8344b800b94f2c8d1a41f5f3582b04b90a2bec5cfad5f9e21dc4a76d3c15e40b`).
+   - **GPU Experiments (`aurora_mobilenet_v3_large_gpu_v1`):** Isolated under `models/checkpoints/gpu_v1/` and `models/trained/gpu_v1/` (never overwriting CPU baseline weights).
+   - **Backend Requirement:** Backend adapters must pass `expected_sha256` to `load_checkpoint_for_inference`, return `model_version` and `sha256` in every screening response, and fail closed (`model_unavailable`) if artifacts are missing or checksum verification fails.
+2. **Preprocessing & Dataset Manifest Fingerprints:**
+   - `configs/preprocessing_config.yaml` (`sha256: 112a25ae92374c7ea590d582047c4e0e048121f0e45728c520590beb34142c31`)
+   - `configs/public_preprocessing_config.yaml` (`sha256: 18ae58e7c42d799db3d8ef9ef3cccecfd93257a81d45859046e4c868f53ae5e2`)
+   - `reports/candidate_datasets/v1/variants/02_expanded_v1_corpus.csv` (`sha256: 9a7c82591eeaae5ff7f60409fc199b575e9a1599484a22a02903e1d00e7930e1`)
+   - `reports/candidate_datasets/v1/variants/05_binary_normal_vs_abnormal_v1.csv` (`sha256: 40f43faa4e64f0cf79a34630fb5f181949d6ae77e86550c4dc81c17f17a4dc7f`)
+3. **Explicit Research Status & Binary/Multiclass Label Contracts:**
+   - All disease screening outputs remain **research-only** (`clinical_validation_status: "not_clinically_validated"`), even when `QualityResult.status == "ACCEPT"`.
+   - Candidate manifests must declare explicit `curation_status` (`research_retained` allow-list), `label_provenance`, `medical_review_status`, `research_eligibility`, and `clinical_validation_status`. `01_original_baseline_reference` (`leaky_reference_only` / `prohibited_leaky_reference`) is prohibited from training/evaluation.
+   - Training and evaluation must explicitly select `data.label_column` (`"label"` for 5-class multiclass; `"binary_label"` for 2-class `Abnormal` vs `Normal`) and validate exact class-name parity.
+4. **Pre-Inference Bounded Decode & Quality Gate:** Never pass raw unvalidated uploads directly to `predict_image(...)`; decode uploads through `quality.image_validation.decode_image` (or `decode_image_bounded` until PR #3 merges), run `assess_image(...)`, and invoke `predict_pil_image(...)` only when `quality_result.status == "ACCEPT"`.
 
 ### 3.4 Dataset Annotation Contracts (`docs/IMAGE_QUALITY_ANNOTATION.schema.json`)
 All incoming datasets (including Muse's Phase 5.1 blepharitis corpus and future quality-annotated collections) must separate **quality/capture metadata** from **disease labels**:
