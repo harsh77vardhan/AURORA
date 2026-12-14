@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -44,6 +44,9 @@ class ImageQualityResponse(BaseModel):
     available: bool
     is_simulated: bool
     uncertainty: str = ""
+    processing_ms: float = 0.0
+    screening_authorized: bool = False
+    measurements: dict[str, dict[str, Any]] = Field(default_factory=dict)
     width: int | None = None
     height: int | None = None
     format: str | None = None
@@ -57,6 +60,8 @@ class DiseaseOutputSchema(BaseModel):
     confidence: float | None = None
     probabilities: dict[str, float] = Field(default_factory=dict)
     architecture: str | None = None
+    model_version: str | None = None
+    checkpoint_sha256: str | None = None
     error_code: str | None = None
     error_message: str | None = None
     experimental_research_only: bool = True
@@ -122,6 +127,8 @@ class CapabilitiesResponse(BaseModel):
     eye_detector_available: bool
     eye_detector_simulated: bool
     disease_model_loaded: bool
+    disease_model_version: str | None = None
+    disease_checkpoint_sha256: str | None = None
     supported_languages: list[str] = Field(default_factory=lambda: ["en", "hi"])
     max_upload_bytes: int
     max_image_pixels: int

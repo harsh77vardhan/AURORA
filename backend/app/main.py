@@ -28,6 +28,7 @@ async def lifespan(app: FastAPI):
         checkpoint_path=settings.checkpoint_path,
         preprocessing_config_path=settings.preprocessing_config_path,
         research_mode_enabled=settings.research_mode,
+        expected_sha256=settings.expected_checkpoint_sha256,
         device="cpu",
     )
     if settings.research_mode:

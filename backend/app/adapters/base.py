@@ -37,6 +37,8 @@ class QualityAssessmentResult:
     available: bool = False
     is_simulated: bool = False
     uncertainty: str = ""
+    processing_ms: float = 0.0
+    screening_authorized: bool = False
 
 
 @dataclass(frozen=True)
@@ -48,6 +50,8 @@ class DiseaseScreeningResult:
     confidence: float | None = None
     probabilities: dict[str, float] = field(default_factory=dict)
     architecture: str | None = None
+    model_version: str | None = None
+    checkpoint_sha256: str | None = None
     error_code: str | None = None
     error_message: str | None = None
     experimental_research_only: bool = True

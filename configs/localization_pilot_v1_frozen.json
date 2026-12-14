@@ -1,0 +1,65 @@
+{
+  "pilot_version": "localization_pilot_v1_frozen",
+  "frozen_on": "2026-12-14",
+  "immutable": true,
+  "status": "experimental_research_pilot_only",
+  "clinically_validated": false,
+  "annotations_jsonl": {
+    "relative_path": "data/localization_prepared/v1/annotations.jsonl",
+    "absolute_path": "/home/harsh/Documents/AURORA/data/localization_prepared/v1/annotations.jsonl",
+    "sha256": "df6e4e51bc3ad19a4dba946e9bd66f933659223c7520e1bec1743ffea161b6a8",
+    "record_count": 11147
+  },
+  "images_dir": {
+    "relative_path": "data/localization_prepared/v1/images",
+    "absolute_path": "/home/harsh/Documents/AURORA/data/localization_prepared/v1/images"
+  },
+  "supervision_boundaries": {
+    "bbox_supervised_records": 1485,
+    "full_face_controls_null_bbox": 1041,
+    "presence_only_null_bbox_mrl": 4000,
+    "presence_only_null_bbox_aurora_v1": 2938,
+    "non_eye_negatives": 1683,
+    "note": "Do NOT treat presence-only rows (mrl_eyes_v1, aurora_v1_*) as bounding-box-supervised."
+  },
+  "source_rights_assessment": [
+    {
+      "source_id": "household_objects_v4",
+      "records": 1683,
+      "stated_license": "MIT",
+      "upstream_rights_status": "cleared_for_research_and_weights",
+      "quarantined": false
+    },
+    {
+      "source_id": "drowsiness_yolo_v4",
+      "records": 2526,
+      "stated_license": "MIT (Roboflow CC-BY-4.0)",
+      "upstream_rights_status": "research_only_upstream_subject_consent_unverified",
+      "quarantined": false,
+      "restriction": "Do not redistribute raw webcam frames; use only for local experimental training."
+    },
+    {
+      "source_id": "mrl_eyes_v1",
+      "records": 4000,
+      "stated_license": "CC0-1.0 (Kaggle repackage; original MRL Eyes 2018 VSB-TUO academic research)",
+      "upstream_rights_status": "research_only_academic_provenance",
+      "quarantined": false,
+      "restriction": "Treat as non-commercial research-only due to upstream MRL Eyes academic provenance despite Kaggle CC0 tag."
+    },
+    {
+      "source_id": "aurora_v1_primary_and_mobile",
+      "records": 2938,
+      "stated_license": "CC-BY-4.0 / MIT (web-curated Kaggle)",
+      "upstream_rights_status": "research_only_patient_consent_unverified",
+      "quarantined": false,
+      "restriction": "Web-curated clinical photos without documented patient consent; local research only."
+    },
+    {
+      "source_id": "uic_periorbital_v1",
+      "records": 0,
+      "stated_license": "CC-BY-4.0 (upstream CFD + CelebAMask-HQ NC/NR)",
+      "upstream_rights_status": "quarantined_excluded",
+      "quarantined": true
+    }
+  ]
+}

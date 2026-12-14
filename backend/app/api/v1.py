@@ -121,6 +121,8 @@ async def capabilities(
         eye_detector_available=eye_detector_adapter.available,
         eye_detector_simulated=eye_detector_adapter.is_simulated,
         disease_model_loaded=disease_adapter.is_loaded,
+        disease_model_version=disease_adapter.model_version,
+        disease_checkpoint_sha256=disease_adapter.checkpoint_sha256,
         max_upload_bytes=settings.max_upload_bytes,
         max_image_pixels=settings.max_image_pixels,
     )

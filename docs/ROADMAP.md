@@ -1,6 +1,6 @@
 # AURORA Development Roadmap
 
-This roadmap sequences work from the **Phase 4.2 integrated repository** (`integrate/phase-4.1-and-public-data`) toward a safe, empirically tested screening prototype.
+This roadmap sequences work from the **Round 5 consolidated integration branch** (`integrate/round-5-aurora-system`, integrating PRs #8, #7, #6, and draft PR #3; see `docs/handoffs/ROUND_5_ANTIGRAVITY.md`) toward a safe, empirically tested screening prototype.
 
 > **Reminder:** AURORA is a research system and is **not clinically validated**. Progression to each later phase depends on passing measurable safety and generalization gates in the preceding phase.
 

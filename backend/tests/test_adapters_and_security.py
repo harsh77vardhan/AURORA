@@ -200,10 +200,13 @@ class TestDiseaseScreeningAdapter:
             checkpoint_path=ckpt_path,
             preprocessing_config_path=PREPROCESSING_CONFIG,
             research_mode_enabled=True,
+            expected_sha256=before_hash,
             device="cpu",
         )
         assert adapter.load() is True
         assert adapter.is_loaded is True
+        assert adapter.checkpoint_sha256 == before_hash
+        assert adapter.model_version is not None
 
         # Non-ACCEPT quality must still skip inference
         skipped = adapter.predict(Image.new("RGB", (64, 64)), quality_status="RETAKE")
@@ -215,7 +218,20 @@ class TestDiseaseScreeningAdapter:
         assert result.status == "completed"
         assert result.experimental_research_only is True
         assert result.clinically_validated is False
+        assert result.checkpoint_sha256 == before_hash
         assert result.predicted_class is not None
+
+        # Wrong expected_sha256 must fail closed
+        bad_adapter = DiseaseScreeningAdapter(
+            checkpoint_path=ckpt_path,
+            preprocessing_config_path=PREPROCESSING_CONFIG,
+            research_mode_enabled=True,
+            expected_sha256="0" * 64,
+            device="cpu",
+        )
+        assert bad_adapter.load() is False
+        assert bad_adapter.is_loaded is False
+        assert bad_adapter.checkpoint_sha256 is None
         assert result.probabilities
         assert abs(sum(result.probabilities.values()) - 1.0) < 0.02
 

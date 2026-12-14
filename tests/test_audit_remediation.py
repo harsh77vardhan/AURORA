@@ -409,7 +409,7 @@ def test_bounded_image_decode_rejects_oversized_corrupt_and_transparent(tmp_path
     # Non-opaque transparency rejected
     alpha_png = tmp_path / "alpha.png"
     _make_png(alpha_png, (32, 32), mode="RGBA")
-    with pytest.raises(ImageDecodeError, match="transparency"):
+    with pytest.raises(ImageDecodeError, match="transparen"):
         decode_image_bounded(alpha_png)
 
     # predict_image enforces bounded decode

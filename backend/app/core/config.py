@@ -46,6 +46,11 @@ class Settings:
     max_image_pixels: int = 16_000_000
     research_mode: bool = False
     checkpoint_path: Path = Path("models/checkpoints/best_model.pt")
+    expected_checkpoint_sha256: str | None = None
+    eye_detector_checkpoint_path: Path | None = None
+    eye_detector_expected_sha256: str | None = None
+    eye_detector_model_version: str | None = None
+    eye_detector_review_reference: str | None = None
     preprocessing_config_path: Path = Path("configs/preprocessing_config.yaml")
     safety_rules_path: Path = Path("configs/safety_rules.yaml")
     request_timeout_sec: float = 15.0
@@ -63,6 +68,23 @@ class Settings:
             research_mode=_parse_bool(os.getenv("AURORA_RESEARCH_MODE"), False),
             checkpoint_path=Path(
                 os.getenv("AURORA_CHECKPOINT_PATH", "models/checkpoints/best_model.pt")
+            ),
+            expected_checkpoint_sha256=(
+                os.getenv("AURORA_EXPECTED_CHECKPOINT_SHA256", "").strip().lower() or None
+            ),
+            eye_detector_checkpoint_path=(
+                Path(os.getenv("AURORA_EYE_DETECTOR_CHECKPOINT_PATH", "").strip())
+                if os.getenv("AURORA_EYE_DETECTOR_CHECKPOINT_PATH", "").strip()
+                else None
+            ),
+            eye_detector_expected_sha256=(
+                os.getenv("AURORA_EYE_DETECTOR_SHA256", "").strip().lower() or None
+            ),
+            eye_detector_model_version=(
+                os.getenv("AURORA_EYE_DETECTOR_MODEL_VERSION", "").strip() or None
+            ),
+            eye_detector_review_reference=(
+                os.getenv("AURORA_EYE_DETECTOR_REVIEW_REF", "").strip() or None
             ),
             preprocessing_config_path=Path(
                 os.getenv("AURORA_PREPROCESSING_CONFIG", "configs/preprocessing_config.yaml")

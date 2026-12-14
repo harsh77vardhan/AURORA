@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from typing import Any
 
 from PIL import Image
@@ -18,11 +19,14 @@ class QualityAssessmentAdapter:
         self._quality_available = False
         self._config: Any = None
         try:
-            from aurora.quality.config import load_quality_config
+            from pathlib import Path
+
+            from aurora.quality.config import QualityConfig
             from aurora.quality.eligibility import FEEDBACK, quality_problems  # noqa: F401
             from aurora.quality.quality_metrics import measure  # noqa: F401
 
-            self._config = load_quality_config()
+            qcfg_path = Path("configs/quality_config.yaml")
+            self._config = QualityConfig.load(qcfg_path) if qcfg_path.exists() else QualityConfig()
             self._quality_available = True
         except Exception:  # noqa: BLE001 - fail closed when aurora.quality is absent
             self._quality_available = False
@@ -55,10 +59,11 @@ class QualityAssessmentAdapter:
             )
 
         try:
+            t0 = time.perf_counter()
             from aurora.quality.eligibility import FEEDBACK, quality_problems
             from aurora.quality.quality_metrics import measure
 
-            whole_metrics = measure(image, max_side=self._config.max_analysis_side, regional=True)
+            whole_metrics = measure(image, max_side=self._config.analysis_max_side, regional=True)
             eye_res = self._eye_detector.detect(image)
 
             problems = list(quality_problems(whole_metrics, self._config))
@@ -76,7 +81,7 @@ class QualityAssessmentAdapter:
             else:
                 if eye_res.bbox is not None:
                     crop = image.crop(eye_res.bbox)
-                    region_metrics = measure(crop, max_side=self._config.max_analysis_side)
+                    region_metrics = measure(crop, max_side=self._config.analysis_max_side)
                     measurements["eye_region"] = dict(region_metrics)
                     problems.extend(quality_problems(region_metrics, self._config))
                 status = "RETAKE" if problems else "ACCEPT"
@@ -85,6 +90,7 @@ class QualityAssessmentAdapter:
             instructions = tuple(
                 FEEDBACK[p] for p in dedup_problems if p in FEEDBACK
             )
+            elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
             return QualityAssessmentResult(
                 status=status,
                 eye_status=eye_res.status,
@@ -96,6 +102,8 @@ class QualityAssessmentAdapter:
                 available=True,
                 is_simulated=False,
                 uncertainty=eye_res.reason or "",
+                processing_ms=elapsed_ms,
+                screening_authorized=False,
             )
         except Exception as exc:  # noqa: BLE001, pragma: no cover - defensive fail-closed guard
             return QualityAssessmentResult(

@@ -48,12 +48,21 @@ def decode_image_bounded(
     if isinstance(source, (Path, str)):
         path = Path(source)
         try:
-            from aurora.quality.image_validation import decode_image as quality_decode_image  # type: ignore[import-not-found]
+            from aurora.quality.config import QualityConfig
+            from aurora.quality.image_validation import decode_image as quality_decode_image
         except ImportError:
             quality_decode_image = None
-        if quality_decode_image is not None and max_bytes == MAX_IMAGE_BYTES and max_pixels == MAX_IMAGE_PIXELS:
+            QualityConfig = None  # type: ignore[assignment,misc]
+        if (
+            quality_decode_image is not None
+            and QualityConfig is not None
+            and max_bytes == MAX_IMAGE_BYTES
+            and max_pixels == MAX_IMAGE_PIXELS
+        ):
             try:
-                return quality_decode_image(path)
+                qcfg_path = Path("configs/quality_config.yaml")
+                qcfg = QualityConfig.load(qcfg_path) if qcfg_path.exists() else QualityConfig()
+                return quality_decode_image(path, qcfg)
             except Exception as exc:
                 raise ImageDecodeError(str(exc)) from exc
 

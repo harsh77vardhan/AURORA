@@ -34,6 +34,13 @@ def _quality_to_schema(
         available=quality.available,
         is_simulated=quality.is_simulated,
         uncertainty=quality.uncertainty,
+        processing_ms=quality.processing_ms,
+        screening_authorized=quality.screening_authorized,
+        measurements={
+            str(k): dict(v)
+            for k, v in (quality.measurements or {}).items()
+            if isinstance(v, dict)
+        },
         width=decoded.width if decoded is not None else None,
         height=decoded.height if decoded is not None else None,
         format=decoded.format if decoded is not None else None,
@@ -175,6 +182,8 @@ class ScreeningService:
             confidence=disease.confidence,
             probabilities=disease.probabilities,
             architecture=disease.architecture,
+            model_version=disease.model_version,
+            checkpoint_sha256=disease.checkpoint_sha256,
             error_code=disease.error_code,
             error_message=disease.error_message,
             experimental_research_only=True,

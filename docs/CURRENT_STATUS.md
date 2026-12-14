@@ -1,6 +1,6 @@
-# AURORA Current Status (Round 4 Backend & Frontend Integration)
+# AURORA Current Status (Round 5 Consolidation & Integration)
 
-**Branch:** `feature/round-4-backend-integration` (branched from merged `main` at `a39f414`)  
+**Branch:** `integrate/round-5-aurora-system` (branched from `main` at `a39f414`; integrates PR #8 `68fead8`, PR #7 `65f8117`, PR #6 `35b8dd5`, and draft PR #3 `2a871d2`; see [docs/handoffs/ROUND_5_ANTIGRAVITY.md](handoffs/ROUND_5_ANTIGRAVITY.md))  
 **Disclaimer:** AURORA is **NOT clinically validated**. All ML metrics below are internal research checks on cleaned public web images and must **not** be interpreted as clinical diagnostic reliability.
 
 ---
