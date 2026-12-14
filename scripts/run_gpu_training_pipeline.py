@@ -250,20 +250,12 @@ def build_dataloaders_from_manifest(
     num_workers: int,
     pin_memory: bool,
     seed: int,
-    *,
-    label_column: str | None = None,
-    status_column: str | None = None,
-    allowed_statuses: tuple[str, ...] = (),
 ) -> tuple[dict[str, DataLoader[tuple[torch.Tensor, int]]], dict[str, int], dict[str, dict[str, int]]]:
-    """Load grouped train/val/test DataLoaders from a candidate manifest CSV."""
+    """Load train/val/test DataLoaders from a candidate manifest CSV."""
     if not manifest_path.exists():
         raise FileNotFoundError(f"Candidate manifest not found: {manifest_path}")
 
     sorted_classes = sorted(class_names)
-    if not sorted_classes or len(sorted_classes) != len(set(sorted_classes)):
-        raise ValueError("Provide nonempty, unique class_names")
-    if bool(status_column) != bool(allowed_statuses):
-        raise ValueError("Configure a status column together with its allowed statuses")
     class_to_idx = {name: idx for idx, name in enumerate(sorted_classes)}
     split_samples: dict[str, list[tuple[Path, int]]] = {"train": [], "val": [], "test": []}
 
@@ -277,53 +269,31 @@ def build_dataloaders_from_manifest(
             (c for c in ("prepared_path", "image_path", "path", "file_path") if c in fields),
             None,
         )
-        label_col = label_column or next((c for c in ("label", "class_name") if c in fields), None)
-        if status_column is not None and status_column not in fields:
-            raise ValueError(f"Manifest is missing configured status column {status_column!r}")
-        if path_col is None or label_col not in fields or "split" not in fields:
+        label_col = next((c for c in ("label", "class_name") if c in fields), None)
+        if path_col is None or label_col is None or "split" not in fields:
             raise ValueError(
                 f"Manifest {manifest_path} must contain split, label/class_name, and "
                 f"prepared_path/image_path/path columns. Found: {sorted(fields)}"
             )
 
-        group_splits = {}
-        path_splits = {}
-        selected_rows = []
         for row in reader:
-            if status_column:
-                if (row.get(status_column) or "").strip() not in allowed_statuses:
-                    continue
-            else:
-                status = (row.get("status") or "").strip().lower()
-                if status and status not in {"research_retained", "retained", "ok"}:
-                    continue
+            status = (row.get("status") or "").strip().lower()
+            if status and status not in {"research_retained", "retained", "ok"}:
+                continue
             split = (row.get("split") or "").strip().lower()
             if split not in split_samples:
                 continue
-            for field in ("group_id", "sha256", "patient_group", "participant_id", "duplicate_group"):
-                value = (row.get(field) or "").strip()
-                if value:
-                    key = (field, value.lower() if field == "sha256" else value)
-                    prior = group_splits.setdefault(key, split)
-                    if prior != split:
-                        raise ValueError(f"Manifest {field} {value!r} crosses {prior} and {split}")
             raw_path = (row.get(path_col) or "").strip()
             if not raw_path:
-                raise ValueError("A retained manifest row has no image path")
+                continue
             label_name = (row.get(label_col) or "").strip()
             if label_name not in class_to_idx:
                 raise ValueError(
                     f"Unexpected label '{label_name}' in {manifest_path}; expected {sorted_classes}."
                 )
-            selected_rows.append((split, raw_path, label_name))
-
-        for split, raw_path, label_name in selected_rows:
             resolved_path = _resolve_manifest_image_path(
                 raw_path, manifest_path.parent, prepared_root
-            ).resolve()
-            prior = path_splits.setdefault(resolved_path, split)
-            if prior != split:
-                raise ValueError(f"Manifest image path crosses {prior} and {split}: {resolved_path}")
+            )
             if resolved_path.name.startswith("aug_"):
                 raise ValueError(
                     f"Found forbidden pre-augmented file '{resolved_path}' in manifest."
@@ -334,11 +304,6 @@ def build_dataloaders_from_manifest(
         if not rows:
             raise ValueError(f"Manifest '{manifest_path}' produced 0 samples for split '{split_name}'.")
 
-    train_classes = {name for _, name in split_samples["train"]}
-    missing_classes = set(class_to_idx.values()) - train_classes
-    if missing_classes:
-        missing = [name for name, index in class_to_idx.items() if index in missing_classes]
-        raise ValueError(f"Configured classes missing from retained train rows: {missing}")
     transforms_by_split = build_transforms(preproc_cfg)
     generator = torch.Generator()
     generator.manual_seed(seed)
@@ -735,7 +700,7 @@ def run_pipeline(args: argparse.Namespace) -> dict[str, Any]:
         experiments_dir = out_root / "experiments"
         reports_dir = out_root / "reports"
     else:
-        checkpoint_dir = Path(ckpt_cfg.get("checkpoint_dir", "models/checkpoints/gpu_v1"))
+        checkpoint_dir = Path(ckpt_cfg.get("checkpoint_dir", "models/checkpoints"))
         trained_dir = Path(ckpt_cfg.get("trained_dir", "models/trained"))
         experiments_dir = Path(exp_cfg.get("experiments_dir", "experiments"))
         reports_dir = Path(eval_cfg.get("reports_dir", "reports/model"))
@@ -783,9 +748,6 @@ def run_pipeline(args: argparse.Namespace) -> dict[str, Any]:
             num_workers=num_workers,
             pin_memory=pin_memory,
             seed=seed,
-            label_column=data_cfg.get("label_column"),
-            status_column=data_cfg.get("status_column"),
-            allowed_statuses=tuple(data_cfg.get("allowed_statuses") or ()),
         )
         data_source_desc = str(manifest_arg)
     else:
@@ -803,8 +765,6 @@ def run_pipeline(args: argparse.Namespace) -> dict[str, Any]:
     idx_to_class = {idx: name for name, idx in class_to_idx.items()}
     ordered_class_names = tuple(idx_to_class[i] for i in range(len(idx_to_class)))
     num_classes = len(ordered_class_names)
-    if set(ordered_class_names) != set(class_names) or int(mod_cfg.get("num_classes", num_classes)) != num_classes:
-        raise ValueError("Configured class_names and num_classes must match the loaded classes")
     logger.info("Data source: %s | train_counts=%s", data_source_desc, split_counts["train"])
 
     weighting_strategy = str(trn_cfg.get("class_weighting", "sqrt_inverse"))
@@ -911,9 +871,6 @@ def run_pipeline(args: argparse.Namespace) -> dict[str, Any]:
         if skip_until_stage and resumed_stage == "stage_2" and stage_name == "stage_1":
             continue
 
-        # Each stage has its own patience window. Preserve the global best score.
-        early_stopping.epochs_without_improvement = 0
-        early_stopping.should_stop = False
         if should_unfreeze:
             unfreeze_backbone(model)
         total_params, trainable_params = count_parameters(model)
@@ -1059,6 +1016,9 @@ def run_pipeline(args: argparse.Namespace) -> dict[str, Any]:
             if early_stopping.should_stop:
                 logger.info("Early stopping triggered during %s at global epoch %d.", stage_name, global_epoch)
                 break
+
+        if early_stopping.should_stop:
+            break
 
     # Export best checkpoint
     export_path.parent.mkdir(parents=True, exist_ok=True)

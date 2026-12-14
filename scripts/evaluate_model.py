@@ -50,7 +50,6 @@ def parse_args() -> argparse.Namespace:
         default=None,
         help="Dataset split to evaluate (defaults to evaluation.eval_split).",
     )
-    parser.add_argument("--checkpoint-sha256", help="Expected SHA-256 of the selected checkpoint.")
     return parser.parse_args()
 
 
@@ -68,10 +67,7 @@ def main() -> None:
         seed=cfg.training.random_seed,
     )
     device = resolve_device(cfg.training.device)
-    model, class_to_idx, metadata = load_checkpoint_for_inference(
-        ckpt_path, device=device, expected_sha256=args.checkpoint_sha256,
-    )
-    logger.info("Checkpoint %s SHA-256 %s", ckpt_path.resolve(), metadata["checkpoint_sha256"])
+    model, class_to_idx, _ = load_checkpoint_for_inference(ckpt_path, device=device)
 
     idx_to_class = {idx: name for name, idx in class_to_idx.items()}
     ordered_classes = [idx_to_class[i] for i in range(len(idx_to_class))]

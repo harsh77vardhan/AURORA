@@ -13,11 +13,6 @@ data:
   # Optional candidate manifest CSV (e.g. reports/public_data/v1/manifest.csv).
   # When null, falls back to train/val/test directories in preprocessing_config.
   candidate_manifest: null
-  # For variant 05 use binary_label with the corresponding two model classes.
-  label_column: label
-  # Set both fields to select a documented curation state explicitly.
-  status_column: null
-  allowed_statuses: []
   prepared_root: "data/public_prepared/v1"
   normal_class_name: "Normal"
 
@@ -75,7 +70,7 @@ training:
   resume_from: null
 
 checkpoints:
-  checkpoint_dir: "models/checkpoints/gpu_v1"
+  checkpoint_dir: "models/checkpoints"
   trained_dir: "models/trained"
   best_filename: "best_model.pt"
   last_filename: "last_model.pt"

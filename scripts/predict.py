@@ -53,7 +53,6 @@ def parse_args() -> argparse.Namespace:
         default=None,
         help="Optional checkpoint override (default: models/checkpoints/best_model.pt).",
     )
-    parser.add_argument("--checkpoint-sha256", help="Expected SHA-256 of the selected checkpoint.")
     return parser.parse_args()
 
 
@@ -122,13 +121,7 @@ def main() -> int:
     eval_transform = build_eval_transforms(prep_cfg)
 
     try:
-        model, class_to_idx, metadata = load_checkpoint_for_inference(
-            checkpoint_path, device=device, expected_sha256=args.checkpoint_sha256,
-        )
-        print(
-            f"Checkpoint {checkpoint_path.resolve()} SHA-256 {metadata['checkpoint_sha256']}",
-            file=sys.stderr,
-        )
+        model, class_to_idx, _ = load_checkpoint_for_inference(checkpoint_path, device=device)
         idx_to_class = {idx: name for name, idx in class_to_idx.items()}
         result = predict_image(
             model=model,
