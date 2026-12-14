@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import time
 from typing import Any
 
 from PIL import Image
@@ -59,51 +58,38 @@ class QualityAssessmentAdapter:
             )
 
         try:
-            t0 = time.perf_counter()
-            from aurora.quality.eligibility import FEEDBACK, quality_problems
-            from aurora.quality.quality_metrics import measure
+            from aurora.quality.integration import assess_decoded_capture
 
-            whole_metrics = measure(image, max_side=self._config.analysis_max_side, regional=True)
-            eye_res = self._eye_detector.detect(image)
-
-            problems = list(quality_problems(whole_metrics, self._config))
-            measurements: dict[str, Any] = {"whole_image": dict(whole_metrics)}
-
-            if eye_res.status == "not_eye":
-                problems.append("not_eye")
-                status = "REJECT"
-            elif eye_res.status in {"unavailable", "uncertain", "not_evaluated"}:
-                problems.append("visibility_uncertain")
-                status = "UNCERTAIN"
-            elif eye_res.visibility != "established":
-                problems.append("eye_not_established")
-                status = "UNCERTAIN"
-            else:
-                if eye_res.bbox is not None:
-                    crop = image.crop(eye_res.bbox)
-                    region_metrics = measure(crop, max_side=self._config.analysis_max_side)
-                    measurements["eye_region"] = dict(region_metrics)
-                    problems.extend(quality_problems(region_metrics, self._config))
-                status = "RETAKE" if problems else "ACCEPT"
-
-            dedup_problems = tuple(dict.fromkeys(problems))
-            instructions = tuple(
-                FEEDBACK[p] for p in dedup_problems if p in FEEDBACK
+            envelope = assess_decoded_capture(
+                image,
+                self._config,
+                self._eye_detector.raw_detector,
             )
-            elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+            cap = envelope.get("capture") or {}
+            raw_bbox = cap.get("eye_bbox")
+            eye_bbox = (
+                (int(raw_bbox[0]), int(raw_bbox[1]), int(raw_bbox[2]), int(raw_bbox[3]))
+                if isinstance(raw_bbox, (list, tuple)) and len(raw_bbox) == 4
+                else None
+            )
+            status = str(cap.get("status") or "UNCERTAIN")
+            if status not in {"ACCEPT", "RETAKE", "REJECT", "UNCERTAIN"}:
+                status = "UNCERTAIN"
+            # Defense in depth: never authorize screening from capture unless envelope explicitly grants it
+            screening_auth = envelope.get("screening_authorized") is True and status == "ACCEPT"
             return QualityAssessmentResult(
-                status=status,
-                eye_status=eye_res.status,
-                eye_bbox=eye_res.bbox,
-                visibility=eye_res.visibility,
-                problems=dedup_problems,
-                instructions=instructions,
-                measurements=measurements,
+                status=status,  # type: ignore[arg-type]
+                eye_status=str(cap.get("eye_status") or "unavailable"),  # type: ignore[arg-type]
+                eye_bbox=eye_bbox,
+                visibility="unknown",
+                problems=tuple(str(p) for p in (cap.get("problems") or ())),
+                instructions=tuple(str(i) for i in (cap.get("instructions") or ())),
+                measurements=dict(cap.get("measurements") or {}),
                 available=True,
                 is_simulated=False,
-                uncertainty=eye_res.reason or "",
-                processing_ms=elapsed_ms,
-                screening_authorized=False,
+                uncertainty=str(cap.get("uncertainty") or ""),
+                processing_ms=float(cap.get("processing_ms") or 0.0),
+                screening_authorized=screening_auth,
             )
         except Exception as exc:  # noqa: BLE001, pragma: no cover - defensive fail-closed guard
             return QualityAssessmentResult(

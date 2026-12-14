@@ -239,8 +239,8 @@ class TestDiseaseScreeningAdapter:
         assert ckpt_path.stat().st_mtime_ns == before_mtime
 
     def test_eye_detector_from_settings_fails_closed_when_unpinned_or_missing(self, tmp_path: Path) -> None:
-        from backend.app.adapters.eye_detector_adapter import EyeDetectorAdapter
-        from backend.app.core.config import Settings
+        from app.adapters.eye_detector_adapter import EyeDetectorAdapter
+        from app.core.config import Settings
 
         default_adapter = EyeDetectorAdapter.from_settings(Settings())
         res_default = default_adapter.detect(Image.new("RGB", (64, 64)))

@@ -138,11 +138,19 @@ class TestFailClosedDefaultsAndErrors:
         assert s_data["experimental_research_only"] is True
 
     def test_missing_checkpoint_in_research_mode_fails_closed(self, monkeypatch) -> None:
+        from dataclasses import replace
+
+        from app.api.v1 import get_settings
+
         monkeypatch.setenv("AURORA_RESEARCH_MODE", "true")
         monkeypatch.setenv("AURORA_CHECKPOINT_PATH", "/tmp/missing.pt")
         app = create_app()
         app.dependency_overrides[get_quality_adapter] = lambda: SimulatedQualityAdapter(
-            status="ACCEPT"
+            status="ACCEPT",
+            screening_authorized=True,
+        )
+        app.dependency_overrides[get_settings] = lambda: replace(
+            app.state.settings, screening_authorized=True
         )
 
         with TestClient(app) as test_client:
@@ -253,9 +261,16 @@ class TestQualityGateAndResearchMode:
         monkeypatch.setenv("AURORA_RESEARCH_MODE", "true")
         app = create_app()
         app.dependency_overrides[get_quality_adapter] = lambda: SimulatedQualityAdapter(
-            status="ACCEPT"
+            status="ACCEPT",
+            screening_authorized=True,
         )
         app.dependency_overrides[get_disease_adapter] = lambda: _ErroringDiseaseAdapter()
+        from dataclasses import replace
+
+        from app.api.v1 import get_settings
+        app.dependency_overrides[get_settings] = lambda: replace(
+            app.state.settings, screening_authorized=True
+        )
 
         # Override ScreeningService dependency via disease_adapter exception handling:
         # DiseaseScreeningAdapter.predict catches exceptions internally; test both
@@ -278,7 +293,14 @@ class TestQualityGateAndResearchMode:
         monkeypatch.setenv("AURORA_RESEARCH_MODE", "true")
         app = create_app()
         app.dependency_overrides[get_quality_adapter] = lambda: SimulatedQualityAdapter(
-            status="ACCEPT"
+            status="ACCEPT",
+            screening_authorized=True,
+        )
+        from dataclasses import replace
+
+        from app.api.v1 import get_settings
+        app.dependency_overrides[get_settings] = lambda: replace(
+            app.state.settings, screening_authorized=True
         )
 
         class _FailClosedErrorAdapter:
@@ -315,7 +337,14 @@ class TestQualityGateAndResearchMode:
         monkeypatch.setenv("AURORA_RESEARCH_MODE", "true")
         app = create_app()
         app.dependency_overrides[get_quality_adapter] = lambda: SimulatedQualityAdapter(
-            status="ACCEPT"
+            status="ACCEPT",
+            screening_authorized=True,
+        )
+        from dataclasses import replace
+
+        from app.api.v1 import get_settings
+        app.dependency_overrides[get_settings] = lambda: replace(
+            app.state.settings, screening_authorized=True
         )
         app.dependency_overrides[get_disease_adapter] = lambda: _CompletedDiseaseAdapter()
 
@@ -351,6 +380,87 @@ class TestQualityGateAndResearchMode:
             assert data2["clinically_validated"] is False
             assert data2["outcome"] == "EXPERIMENTAL_RESEARCH_ONLY"
             assert data2["outcome"] != "GREEN"
+
+    def test_visibility_claim_with_false_authorization_never_invokes_disease_adapter(
+        self, monkeypatch
+    ) -> None:
+        """Reproduces Codex Round 5 finding: detector visibility/ACCEPT cannot authorize disease inference."""
+        from types import SimpleNamespace
+
+        from app.adapters.eye_detector_adapter import EyeDetectorAdapter
+        from app.adapters.quality_adapter import QualityAssessmentAdapter
+
+        monkeypatch.setenv("AURORA_RESEARCH_MODE", "true")
+        app = create_app()
+
+        def _visibility_claiming_detector(image: Image.Image):
+            return SimpleNamespace(
+                status="eye_detected",
+                bbox=(10, 10, min(50, image.width), min(50, image.height)),
+                visibility_established=True,
+                reason="synthetic_claim",
+            )
+
+        real_quality = QualityAssessmentAdapter(
+            eye_detector=EyeDetectorAdapter(detector=_visibility_claiming_detector)
+        )
+
+        class _SpyDiseaseAdapter:
+            is_loaded = True
+            model_version = "spy-v1"
+            checkpoint_sha256 = "0" * 64
+
+            def __init__(self) -> None:
+                self.calls = 0
+
+            def predict(self, image: Image.Image, quality_status: str) -> DiseaseScreeningResult:
+                self.calls += 1
+                raise AssertionError("Disease adapter must never be called when screening_authorized=False")
+
+        spy = _SpyDiseaseAdapter()
+        app.dependency_overrides[get_quality_adapter] = lambda: real_quality
+        app.dependency_overrides[get_disease_adapter] = lambda: spy
+
+        with TestClient(app) as test_client:
+            q_resp = test_client.post(
+                "/api/v1/image-quality",
+                files={"image": ("eye.png", _make_png_bytes((256, 256)), "image/png")},
+            )
+            assert q_resp.status_code == 200
+            q_data = q_resp.json()
+            assert q_data["screening_authorized"] is False
+            assert q_data["status"] != "ACCEPT"
+            assert q_data["visibility"] == "unknown"
+
+            s_resp = test_client.post(
+                "/api/v1/screening",
+                data={"symptoms_json": _non_urgent_symptoms_json(), "language": "en"},
+                files={"image": ("eye.png", _make_png_bytes((256, 256)), "image/png")},
+            )
+            assert s_resp.status_code == 200
+            s_data = s_resp.json()
+            assert s_data["outcome"] == "UNABLE_TO_ASSESS"
+            assert s_data["screening_authorized"] is False
+            assert s_data["disease_inference_ran"] is False
+            assert s_data["disease"] is None
+            assert spy.calls == 0
+
+            # Even a simulated ACCEPT with screening_authorized=False must not call disease adapter
+            app.dependency_overrides[get_quality_adapter] = lambda: SimulatedQualityAdapter(
+                status="ACCEPT",
+                screening_authorized=False,
+            )
+            s2_resp = test_client.post(
+                "/api/v1/screening",
+                data={"symptoms_json": _non_urgent_symptoms_json(), "language": "en"},
+                files={"image": ("eye.png", _make_png_bytes((256, 256)), "image/png")},
+            )
+            assert s2_resp.status_code == 200
+            s2_data = s2_resp.json()
+            assert s2_data["outcome"] == "UNABLE_TO_ASSESS"
+            assert s2_data["reason"] == "screening_not_authorized"
+            assert s2_data["disease_inference_ran"] is False
+            assert spy.calls == 0
 
 
 class TestUrgentRoutingAndLoggingPrivacy:

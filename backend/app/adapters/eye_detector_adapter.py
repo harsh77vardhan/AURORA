@@ -56,6 +56,10 @@ class EyeDetectorAdapter:
             return cls()
 
     @property
+    def raw_detector(self) -> Callable[[Image.Image], Any] | None:
+        return self._detector
+
+    @property
     def available(self) -> bool:
         return self._module_available and self._detector is not None
 

@@ -21,11 +21,14 @@
 
 ---
 
-## 2. December 21 Go/No-Go Decision Framework
+## 2. December 21 Provisional Research Assessment (Updated Round 6)
 
-1. **GO (Research-Only GPU Ablation on Colab/Kaggle):**
-   - Permitted **only** with `04_resolution_balanced_v1.csv` / `05_binary_normal_vs_abnormal_v1.csv` (`label_column="binary_label"`) or `06_class_restricted_highres_v1.csv` (`label_column="label"`), combined with training-time downscale-blur/jitter mitigation and isolated checkpoints (`models/checkpoints/gpu_v1/`).
+> **Important Guardrail:** All options below are **provisional research candidates only — NOT training authorization**. Resolution balancing and zero detected duplicate leaks do **not** establish medical label reliability, patient independence, or clinical validation.
+
+1. **Narrow Scientifically Defensible Research Task (If 5-Class Remains Blocked):**
+   - **Task:** Binary `Abnormal` vs `Normal` representation-and-confounding ablation using `04_resolution_balanced_v1.csv` (`label_column="binary_label"`, `n=1,012`) with training-time downscale-blur + brightness/contrast jitter (`f_train_blur_jitter_to_clean_val`) and isolated `gpu_v1` checkpoints.
+   - **Purpose:** Measure whether representation regularization reduces reliance on resolution/exposure proxies; **not** for clinical deployment or patient screening.
 2. **NO-GO (Clinical Screening / 5-Class `Eyelid` Claims):**
-   - `01_original_baseline_reference.csv` is permanently prohibited.
-   - 5-class high-resolution training including `Eyelid` is **NO-GO** until `>= 224 px` `Eyelid` examples are acquired (e.g., via manual owner download of Mendeley blepharitis or a future dataset PR).
-   - Disease model outputs in V1.0 remain **explicitly experimental/research-only** (`clinically_validated: false`, gated behind `AURORA_RESEARCH_MODE=true` and quality `ACCEPT`).
+   - `01_original_baseline_reference.csv` is permanently prohibited (`6` group leaks).
+   - 5-class high-resolution training including `Eyelid` remains **NO-GO** until `>= 224 px` `Eyelid` examples are acquired and medically reviewed.
+   - Disease model outputs in V1.0 remain **explicitly experimental/research-only** (`clinically_validated: false`, `screening_authorized: false`).

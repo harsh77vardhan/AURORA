@@ -45,6 +45,7 @@ class Settings:
     max_upload_bytes: int = 10_000_000
     max_image_pixels: int = 16_000_000
     research_mode: bool = False
+    screening_authorized: bool = False
     checkpoint_path: Path = Path("models/checkpoints/best_model.pt")
     expected_checkpoint_sha256: str | None = None
     eye_detector_checkpoint_path: Path | None = None

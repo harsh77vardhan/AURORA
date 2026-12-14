@@ -144,6 +144,7 @@ class ScreeningService:
                 urgent_bypass=False,
                 triggered_rules=[],
                 disease_inference_ran=False,
+                screening_authorized=False,
                 clinically_validated=False,
                 experimental_research_only=True,
                 safety_rules_version=rules_version,
@@ -156,13 +157,33 @@ class ScreeningService:
                 uncertainty=None,
             )
 
-        # 3. Experimental disease screening + uncertainty (only when research_mode=True & ACCEPT).
+        if quality.screening_authorized is not True or self.settings.screening_authorized is not True:
+            return ScreeningResponse(
+                outcome="UNABLE_TO_ASSESS",
+                urgent_bypass=False,
+                triggered_rules=[],
+                disease_inference_ran=False,
+                screening_authorized=False,
+                clinically_validated=False,
+                experimental_research_only=True,
+                safety_rules_version=rules_version,
+                safety_rules_status=rules_status,
+                reason="screening_not_authorized",
+                non_diagnostic_notice=notice,
+                guidance=self.safety_router.get_guidance("unable_to_assess", language),
+                quality=quality_schema,
+                disease=None,
+                uncertainty=None,
+            )
+
+        # 3. Experimental disease screening + uncertainty (only when authorized & research_mode=True).
         if not self.settings.research_mode:
             return ScreeningResponse(
                 outcome="UNABLE_TO_ASSESS",
                 urgent_bypass=False,
                 triggered_rules=[],
                 disease_inference_ran=False,
+                screening_authorized=False,
                 clinically_validated=False,
                 experimental_research_only=True,
                 safety_rules_version=rules_version,

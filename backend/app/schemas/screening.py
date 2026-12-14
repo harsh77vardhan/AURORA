@@ -85,6 +85,7 @@ class ScreeningResponse(BaseModel):
     urgent_bypass: bool
     triggered_rules: list[str] = Field(default_factory=list)
     disease_inference_ran: bool
+    screening_authorized: bool = False
     clinically_validated: bool = False
     experimental_research_only: bool = True
     safety_rules_version: str

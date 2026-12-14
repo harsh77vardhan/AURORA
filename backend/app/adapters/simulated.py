@@ -63,11 +63,13 @@ class SimulatedQualityAdapter:
         status: QualityStatus = "ACCEPT",
         problems: tuple[str, ...] = (),
         instructions: tuple[str, ...] = (),
+        screening_authorized: bool = False,
         eye_detector: SimulatedEyeDetectorAdapter | None = None,
     ) -> None:
         self._status = status
         self._problems = problems
         self._instructions = instructions
+        self._screening_authorized = screening_authorized
         self._eye_detector = eye_detector or SimulatedEyeDetectorAdapter()
 
     @property
@@ -91,4 +93,5 @@ class SimulatedQualityAdapter:
             available=True,
             is_simulated=True,
             uncertainty="simulated_for_testing",
+            screening_authorized=self._screening_authorized,
         )
