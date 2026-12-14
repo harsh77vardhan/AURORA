@@ -10,7 +10,13 @@ This directory contains project documentation, handover guides, technical report
 - `ENGINEERING_HANDOVER.md`: Day-one environment setup, verified CLI commands, `v1` public-data materialization notes, and bug backlog.
 - `DECISION_LOG.md`: Chronological record of project decisions and documented report corrections.
 - `DATASET_BIAS_REPORT.md`: Phase 4.3 non-medical metadata/shortcut-bias investigation across baseline, `v1`, high-res, and resolution-balanced splits.
+- `CONFOUNDING_MITIGATION_REPORT.md`: Phase 4.4 empirical evaluation of cropping, masking, resolution matching, JPEG normalization, and training-time blur/jitter mitigations.
+- `CANDIDATE_DATASET_VARIANTS.md`: Six versioned experimental candidate dataset manifests (`reports/candidate_datasets/v1/variants/`), counts, and limitations.
+- `ENVIRONMENT_REPRODUCIBILITY.md`: `.venv` Python/package versions, `pytest` marker separation (`unit`/`integration`/`smoke`), and test count history.
+- `GPU_TRAINING_WORKFLOW.md`: Reproducible Colab/Kaggle two-stage GPU training guide (`scripts/run_gpu_training_pipeline.py`, `notebooks/aurora_gpu_training.ipynb`).
+- `CROSS_AGENT_INTEGRATION_PLAN.md`: PR #3 (`feature/image-quality-assessment`) conflict analysis, Muse Phase 5.1 notes, and fail-closed interface contracts.
 - `FRONTEND_SAFETY_SPEC.md`: Clinician-reviewable draft safety specification for urgent-symptom escalation and `UNABLE TO ASSESS` outcomes.
+- `learning/PHASE_4_4_GUIDE.md`: Beginner-friendly AIML student handover guide and practical exercises.
 
 ## Technical Reports & Decisions
 

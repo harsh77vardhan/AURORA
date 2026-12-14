@@ -1,6 +1,6 @@
 # AGENTS.md — Contributor & AI Agent Guide for AURORA
 
-**Active Branch:** `fix/phase-4.3-engineering-reliability` (branched from merged `main` at `f7921e1`)  
+**Active Branch:** `feature/phase-4.4-training-readiness` (branched from merged `main` at `a8879af`)  
 **Status:** Integrated research prototype — **NOT clinically validated, NOT a diagnostic medical device.**
 
 Read this file before modifying code, running experiments, or making claims about AURORA's capabilities.
@@ -51,8 +51,8 @@ Read this file before modifying code, running experiments, or making claims abou
 - **Compute Policy:** `[USER CONSTRAINT]` Avoid prolonged local CPU training. Use Google Colab or Kaggle GPU for multi-epoch or backbone-unfrozen training.
 - **Frontend Stack:** `[VERIFIED]` `frontend/` is a pure static HTML/CSS/ES-module PWA with zero npm/build dependencies and **zero backend/ML connection**. `backend/` is an empty placeholder (`backend/README.md` only).
 - **Test & Lint Reality:** `[VERIFIED]`
-  - `pytest` and `ruff` are listed in `requirements-dev.txt` but are **not** installed in `.venv` by default.
-  - `python -m unittest tests/test_models.py` runs without datasets; `tests/test_preprocessing.py:51` requires local `data/train|val|test` and fails on a fresh clone.
+  - `pytest` (`9.2.0`) and `ruff` (`0.17.6`) are installed in `.venv` (`pyproject.toml` configures `unit`, `integration`, and `smoke` markers).
+  - Run `pytest -m unit -v` for fast dataset-independent unit tests; `python -m unittest discover -s tests -v` runs all `53` tests cleanly (`test_local_data_dataloaders_integration` auto-skips if local `data/{train,val,test}` is absent).
 
 ---
 
