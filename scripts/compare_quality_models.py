@@ -4,7 +4,7 @@ import argparse
 import json
 from collections import Counter
 from pathlib import Path
-from statistics import median
+from statistics import mean, median
 from time import perf_counter
 
 import numpy as np
@@ -73,11 +73,15 @@ def main():
         for arm in ("heuristic", "learned", "hybrid")
     }
     timings = []
+    blur_scores = {label: [] for label in ("sharp_normal", "sharp_dark", "blur_normal", "blur_dark")}
     predictor(validate[0][0])
     for image, truth in validate:
         start = perf_counter()
         scores = predictor(image)
         timings.append((perf_counter() - start) * 1000)
+        blur_label = "blur" if truth[0].item() else "sharp"
+        exposure_label = "dark" if truth[1].item() else "normal"
+        blur_scores[f"{blur_label}_{exposure_label}"].append(scores["blur"])
         heuristic = quality_problems(measure(image, config.analysis_max_side), config)
         for arm, predictions in technical_defect_comparison(heuristic, scores).items():
             for index, (name, prediction) in enumerate(predictions.items()):
@@ -91,6 +95,10 @@ def main():
         "parameters": sum(parameter.numel() for parameter in cnn.parameters()),
         "predictor_latency_ms_median": median(timings),
         "technical_confusion_counts": counts,
+        "blur_score_by_joint_stratum": {
+            key: {"n": len(values), "mean": mean(values), "min": min(values), "max": max(values)}
+            for key, values in blur_scores.items()
+        },
     }
     if args.checkpoint:
         manifest = {

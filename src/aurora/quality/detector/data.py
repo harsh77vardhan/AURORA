@@ -367,6 +367,7 @@ class EyeDetectionDataset(Dataset):
 
         return {
             "image": pixels,
+            "image_id": record.image_id,
             "source_id": record.source_id,
             "capture_modality": record.capture_modality,
             "eye_present": torch.tensor(presence, dtype=torch.float32),
