@@ -46,12 +46,12 @@ This roadmap sequences work from the **Phase 4.2 integrated repository** (`integ
 ## Phase 6: Hybrid Risk Engine, Backend API & UI Integration
 
 - **Goal:** Replace the static demo gap with an explicit, safety-first triage architecture.
-- **Work Items:**
-  1. **Hybrid Risk Engine (`GREEN` / `YELLOW` / `RED` / `UNABLE TO ASSESS`):**
-     - Implement deterministic **red-flag symptom escalation** (e.g., sudden vision loss, severe pain, eye injury -> `RED` regardless of photo or classifier output).
-     - Ensure risk bands **never** depend solely on disease classification probabilities.
-  2. **Backend API (`backend/`):** Define versioned request/response schemas (photo + symptom payload -> quality status, abstention/uncertainty, calibrated risk band, plain-language guidance) while preserving user privacy (no silent photo retention).
-  3. **Frontend (`frontend/`) Updates:** Connect to backend (or future validated on-device runtime), implement `UNABLE TO ASSESS` UI states, replace UK NHS urgent-care links (`nhs.uk`) and placeholder referral clinics with target-region care pathways, and keep offline bilingual narration synchronized.
+- **Round 4 Progress (`feature/round-4-backend-integration`):**
+  1. **FastAPI Backend & Safety Router (`backend/app/`, `configs/safety_rules.yaml`):** Implemented `/health`, `/ready`, `/api/v1/capabilities`, `/api/v1/image-quality`, and `/api/v1/screening` with deterministic urgent red-flag bypass (`RED`), fail-closed quality/eye-detector/uncertainty adapters (`UNABLE_TO_ASSESS`), CPU `weights_only=True` inference, `backend/tests/`, and Docker Compose (`docs/SYSTEM_ARCHITECTURE.md`, `docs/DEPLOYMENT_GUIDE.md`, `docs/handoffs/ROUND_4_ANTIGRAVITY.md`).
+  2. **Frontend Integration (`frontend/src/{api,config,safety}.js`):** Wired `/api/v1/capabilities` and `/api/v1/screening` (`XMLHttpRequest` progress) plus offline deterministic red-flag escalation.
+- **Remaining Phase 6 Work Items:**
+  1. Align `frontend/src/api.js` form fields (`language`, `symptoms_json`, `image`) with `backend/app/api/v1.py`, and merge `src/aurora/quality/` (PR #3) + calibrated `EyeDetector`.
+  2. Complete clinician review of `configs/safety_rules.yaml` (`DRAFT_FOR_CLINICAL_REVIEW`) and `docs/FRONTEND_SAFETY_SPEC.md`, and integrate validated `GREEN` / `YELLOW` calibrated triage + target-region provider directories.
 
 ---
 
