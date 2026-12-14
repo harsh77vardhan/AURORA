@@ -238,6 +238,26 @@ class TestDiseaseScreeningAdapter:
         assert _sha256(ckpt_path) == before_hash
         assert ckpt_path.stat().st_mtime_ns == before_mtime
 
+    def test_eye_detector_from_settings_fails_closed_when_unpinned_or_missing(self, tmp_path: Path) -> None:
+        from backend.app.adapters.eye_detector_adapter import EyeDetectorAdapter
+        from backend.app.core.config import Settings
+
+        default_adapter = EyeDetectorAdapter.from_settings(Settings())
+        res_default = default_adapter.detect(Image.new("RGB", (64, 64)))
+        assert res_default.status == "unavailable"
+        assert res_default.visibility == "unknown"
+
+        bad_settings = Settings(
+            eye_detector_checkpoint_path=tmp_path / "missing_det.pt",
+            eye_detector_expected_sha256="0" * 64,
+            eye_detector_model_version="det-v1",
+            eye_detector_review_reference="rev-1",
+        )
+        bad_adapter = EyeDetectorAdapter.from_settings(bad_settings)
+        res_bad = bad_adapter.detect(Image.new("RGB", (64, 64)))
+        assert res_bad.status == "unavailable"
+        assert res_bad.visibility == "unknown"
+
 
 class TestUncertaintyAdapter:
     def test_uniform_distribution_abstains_with_high_entropy(self) -> None:

@@ -1,8 +1,23 @@
 # AURORA Development Roadmap
 
-This roadmap sequences work from the **Round 5 consolidated integration branch** (`integrate/round-5-aurora-system`, integrating PRs #8, #7, #6, and draft PR #3; see `docs/handoffs/ROUND_5_ANTIGRAVITY.md`) toward a safe, empirically tested screening prototype.
+This roadmap sequences work from the **Round 5 consolidated integration branch** (`integrate/round-5-aurora-system`, integrating PRs #8, #7, #6, and draft PR #3; see `docs/handoffs/ROUND_5_ANTIGRAVITY.md`) toward the **AURORA V1.0 Research Prototype** (strict internal deadline: **January 3, 2027**).
 
-> **Reminder:** AURORA is a research system and is **not clinically validated**. Progression to each later phase depends on passing measurable safety and generalization gates in the preceding phase.
+> **Reminder:** AURORA is a research system and is **not clinically validated**. Progression to each milestone depends on passing measurable safety, licensing, and generalization gates.
+
+## 20-Day V1.0 Delivery Milestones (Dec 14, 2026 – Jan 3, 2027)
+
+- **December 17, 2026 — Initial System Integration & Eye Detector Training Attempt:**
+  - `[DONE]` Consolidated PRs #8, #7, #6, and #3 on `integrate/round-5-aurora-system`, wired `aurora.quality`, `expected_sha256`, `EyeDetectorAdapter.from_settings`, and `scripts/run_aurora_local.py`.
+  - `[IN PROGRESS — Codex]` Experimental MobileNetV3-Small eye-localization training on frozen `localization_pilot_v1` (`11,147` records).
+- **December 21, 2026 — Technical Image Assessment Pipeline & Disease Dataset Readiness Decision:**
+  - Validate Codex's trained eye detector (if delivered) with pinned SHA-256 + `ResearchApproval`.
+  - Execute Go/No-Go decision per [docs/DISEASE_DATASET_READINESS_DECISION.md](DISEASE_DATASET_READINESS_DECISION.md).
+- **December 25, 2026 — Improved Disease Model Research (Conditional):**
+  - Conditional on Dec 21 Go decision: run Colab/Kaggle GPU two-stage training on `04_resolution_balanced_v1` / `06_class_restricted_highres_v1` with downscale-blur/jitter mitigation and isolated `gpu_v1` checkpoints.
+- **December 29, 2026 — Complete Application Integration & Functionality:**
+  - End-to-end verification of PWA + FastAPI + real quality gate + pinned models + bilingual EN/HI urgent routing.
+- **January 3, 2027 — Tested, Documented & Demonstrable V1.0 Research Prototype:**
+  - Final combined test suite, security/privacy review, and owner demo via `scripts/run_aurora_local.py`.
 
 ---
 

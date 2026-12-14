@@ -28,6 +28,33 @@ class EyeDetectorAdapter:
         else:
             self._module_available = True
 
+    @classmethod
+    def from_settings(cls, settings: Any) -> EyeDetectorAdapter:
+        """Load an approved research eye detector if pinned in settings, else fail closed."""
+        ckpt_path = getattr(settings, "eye_detector_checkpoint_path", None)
+        sha = getattr(settings, "eye_detector_expected_sha256", None)
+        ver = getattr(settings, "eye_detector_model_version", None)
+        ref = getattr(settings, "eye_detector_review_reference", None)
+        if not (ckpt_path and sha and ver and ref):
+            return cls()
+        try:
+            from aurora.quality.artifacts import ResearchApproval
+            from aurora.quality.detector.inference import load_eye_detector
+
+            approval = ResearchApproval(
+                artifact_sha256=sha,
+                model_version=ver,
+                review_reference=ref,
+            )
+            detector = load_eye_detector(
+                ckpt_path,
+                expected_sha256=sha,
+                research_approval=approval,
+            )
+            return cls(detector=detector)
+        except Exception:  # noqa: BLE001 - fail closed if detector load or approval fails
+            return cls()
+
     @property
     def available(self) -> bool:
         return self._module_available and self._detector is not None

@@ -22,7 +22,7 @@ async def lifespan(app: FastAPI):
     """Initialize safety rules, fail-closed adapters, and optional local model."""
     settings = Settings.from_env()
     safety_router = SafetyRouter(settings.safety_rules_path)
-    eye_detector_adapter = EyeDetectorAdapter()
+    eye_detector_adapter = EyeDetectorAdapter.from_settings(settings)
     quality_adapter = QualityAssessmentAdapter(eye_detector=eye_detector_adapter)
     disease_adapter = DiseaseScreeningAdapter(
         checkpoint_path=settings.checkpoint_path,
