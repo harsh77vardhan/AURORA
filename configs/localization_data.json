@@ -1,0 +1,70 @@
+{
+  "version": "localization_v1",
+  "generated_on": "2026-12-14",
+  "notes": "Pinned source registry for AURORA Round 4 eye localization and image-quality dataset preparation. Archives live in data/localization_archives/ (gitignored); prepared flat images and annotations.jsonl live in data/localization_prepared/v1/ (gitignored).",
+  "sources": [
+    {
+      "source_id": "drowsiness_yolo_v4",
+      "name": "Driver Drowsiness Detection YOLO26 (Roboflow Driver_Drowsiness_YOLO v4)",
+      "source_url": "https://www.kaggle.com/datasets/amineipad/drowsiness-driver-detection-yolo26",
+      "upstream_url": "https://universe.roboflow.com/driver-drowsiness-59y8h/driver_drowsiness_yolo-2duii/dataset/4",
+      "archive_path": "data/localization_archives/drowsiness_yolo.zip",
+      "archive_sha256": "720674cc9e7e2fc491f0f382f00547eb9352db5370d89a3bae07ebb8745769db",
+      "license_id": "MIT",
+      "upstream_license_id": "CC-BY-4.0",
+      "status": "approved",
+      "role": "eye_bbox_and_full_face_positive",
+      "notes": "Roboflow export with YOLO classes ['Eyeclosed', 'Eyeopen', 'Yawn']. Images with exactly 1 eye box provide single-eye bounding boxes and eye_closed labels; images with exactly 2 eye boxes are retained as full_face controls (eye_bbox_xyxy=null); 0-eye-box images are skipped to avoid unlabeled eye false negatives. Roboflow .rf. augmented duplicates are collapsed by base stem."
+    },
+    {
+      "source_id": "mrl_eyes_v1",
+      "name": "MRL Eye Dataset (Open/Closed Eyes)",
+      "source_url": "https://www.kaggle.com/datasets/prasadvpatil/mrl-dataset",
+      "archive_path": "data/localization_archives/mrl_eyes.zip",
+      "archive_sha256": "c9254773fc649efd7af6cbd7c2899acb7d37515719b370efab448115bbffd70e",
+      "license_id": "CC0-1.0",
+      "status": "approved",
+      "role": "closed_and_open_eye_presence",
+      "notes": "4,000 IR/grayscale tight eye crops (~80x80 px) across 16 subjects (s0001..s0016) with Closed_Eyes and Open_Eyes labels. Retained as presence-only (eye_bbox_xyxy=null) and grouped by subject ID for split isolation."
+    },
+    {
+      "source_id": "household_objects_v4",
+      "name": "Everyday Household Objects Dataset",
+      "source_url": "https://www.kaggle.com/datasets/aungmyopaing/everyday-household-objects-dataset",
+      "archive_path": "data/localization_archives/household_objects.zip",
+      "archive_sha256": "a2c1c6a017e7259150426334736dcc7da0ac540ce7bfe6aa20c7e90918c734f1",
+      "license_id": "MIT",
+      "status": "approved",
+      "role": "non_eye_negative",
+      "notes": "20-class household object YOLO dataset. Images containing class 8 ('glasses') or missing label files are excluded so non-eye negatives do not accidentally include eyewear/face photos."
+    },
+    {
+      "source_id": "aurora_public_v1",
+      "name": "AURORA Public Research Corpus v1 (Primary + Mobile Eye Diseases)",
+      "source_url": "https://www.kaggle.com/datasets/orvile/mobile-eye-diseases-classification",
+      "archive_path": "reports/public_data/v1/manifest.csv",
+      "license_id": "CC-BY-4.0",
+      "status": "approved",
+      "role": "external_eye_presence_only",
+      "notes": "2,951 research_retained images from data/public_prepared/v1/ (preserving existing train/val/test split assignments as train/validation/internal_test). Retained as eye_present='yes', eye_bbox_xyxy=null."
+    },
+    {
+      "source_id": "uic_periorbital_v1",
+      "name": "UIC Periorbital Segmentation Dataset",
+      "source_url": "https://zenodo.org/records/13916845",
+      "license_id": "CC-BY-4.0-with-upstream-CFD-and-CelebAMaskHQ-NC-NR",
+      "status": "quarantined",
+      "role": "excluded_pending_rights_clearance",
+      "notes": "See docs/UIC_PERIORBITAL_RIGHTS_ASSESSMENT.md. Upstream CFD and CelebAMask-HQ carry non-commercial and non-redistribution terms; excluded from localization_v1."
+    },
+    {
+      "source_id": "mendeley_blepharitis_v1",
+      "name": "Mendeley Blepharitis Eye Image Dataset",
+      "source_url": "https://data.mendeley.com/datasets/bp37vw4z8d/1",
+      "license_id": "CC-BY-4.0",
+      "status": "blocked_http_403",
+      "role": "eyelid_gap_candidate",
+      "notes": "Automated HTTP acquisition blocked by Mendeley/Cloudflare HTTP 403 Forbidden. Requires manual owner download if needed."
+    }
+  ]
+}
