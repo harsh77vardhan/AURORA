@@ -33,6 +33,11 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+markers = [
+    "unit: fast dataset-independent unit tests",
+    "integration: tests requiring locally materialized datasets (data/train|val|test or data/public_prepared/v1)",
+    "smoke: CPU micro-training / end-to-end smoke tests",
+]
 
 [tool.ruff]
 line-length = 100

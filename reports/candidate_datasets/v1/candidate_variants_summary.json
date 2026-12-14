@@ -1,0 +1,535 @@
+{
+  "schema_version": "1.0.0",
+  "status": "experimental_candidate_datasets_not_clinically_validated",
+  "disclaimer": "These candidate dataset variants are experimental research artifacts derived from unverified public Kaggle datasets. They are NOT approved medical training datasets and MUST NOT be used to claim clinical or diagnostic performance.",
+  "seed": 42,
+  "inputs": {
+    "clean_manifest": "/home/harsh/Documents/AURORA/data/processed/metadata/clean_manifest.csv",
+    "v1_manifest": "/home/harsh/Documents/AURORA/reports/public_data/v1/manifest.csv"
+  },
+  "variants": {
+    "01_original_baseline_reference": {
+      "variant_id": "01_original_baseline_reference",
+      "description": "Original cleaned Phase 4 baseline reference from clean_manifest.csv.",
+      "target_label_field": "label",
+      "total_images": 1887,
+      "split_counts": {
+        "train": 1321,
+        "val": 283,
+        "test": 283
+      },
+      "class_counts": {
+        "Cataract": 351,
+        "Conjunctivitis": 314,
+        "Eyelid": 386,
+        "Normal": 649,
+        "Uveitis": 187
+      },
+      "per_class_per_split": {
+        "train": {
+          "Cataract": 245,
+          "Conjunctivitis": 220,
+          "Eyelid": 270,
+          "Normal": 455,
+          "Uveitis": 131
+        },
+        "val": {
+          "Cataract": 53,
+          "Conjunctivitis": 47,
+          "Eyelid": 58,
+          "Normal": 97,
+          "Uveitis": 28
+        },
+        "test": {
+          "Cataract": 53,
+          "Conjunctivitis": 47,
+          "Eyelid": 58,
+          "Normal": 97,
+          "Uveitis": 28
+        }
+      },
+      "source_distribution": {
+        "primary": 1887
+      },
+      "label_provenance": {
+        "upstream_public_label": 1887
+      },
+      "resolution_distribution": {
+        "bands": {
+          "below_100px": 776,
+          "100_to_223px": 664,
+          "224px_or_more": 447
+        },
+        "min_side_px": {
+          "min": 41,
+          "median": 140.0,
+          "max": 2513
+        },
+        "by_class": {
+          "Cataract": {
+            "below_100px": 17,
+            "100_to_223px": 221,
+            "224px_or_more": 113
+          },
+          "Conjunctivitis": {
+            "below_100px": 0,
+            "100_to_223px": 49,
+            "224px_or_more": 265
+          },
+          "Eyelid": {
+            "below_100px": 83,
+            "100_to_223px": 302,
+            "224px_or_more": 1
+          },
+          "Normal": {
+            "below_100px": 649,
+            "100_to_223px": 0,
+            "224px_or_more": 0
+          },
+          "Uveitis": {
+            "below_100px": 27,
+            "100_to_223px": 92,
+            "224px_or_more": 68
+          }
+        }
+      },
+      "unique_group_ids": 1875,
+      "cross_split_group_leakage_count": 6,
+      "zero_cross_split_leakage_verified": false,
+      "cross_split_leaked_group_ids": [
+        "1dca1c22c528030baeaaadac",
+        "1e34f2d3777a1760a68fb29c",
+        "2feb5e4fa942c01d773827e5",
+        "359ab546db87c22714b795f9",
+        "3eac9f447da06b88075b8988",
+        "45a6db211ee94d007ec96e50"
+      ],
+      "confounding_risks": [
+        "Contains 6 cross-split similarity group_id leaks (resolved in v1).",
+        "100% of Normal images are low-resolution thumbnails (<100 px).",
+        "Upstream public Kaggle labels only; no clinical adjudication."
+      ],
+      "manifest_path": "variants/01_original_baseline_reference.csv"
+    },
+    "02_expanded_v1_corpus": {
+      "variant_id": "02_expanded_v1_corpus",
+      "description": "Expanded Phase 4 v1 research_retained corpus from public_data/v1/manifest.csv.",
+      "target_label_field": "label",
+      "total_images": 2951,
+      "split_counts": {
+        "train": 2067,
+        "val": 442,
+        "test": 442
+      },
+      "class_counts": {
+        "Cataract": 690,
+        "Conjunctivitis": 337,
+        "Eyelid": 431,
+        "Normal": 1020,
+        "Uveitis": 473
+      },
+      "per_class_per_split": {
+        "train": {
+          "Cataract": 484,
+          "Conjunctivitis": 237,
+          "Eyelid": 301,
+          "Normal": 714,
+          "Uveitis": 331
+        },
+        "val": {
+          "Cataract": 103,
+          "Conjunctivitis": 50,
+          "Eyelid": 65,
+          "Normal": 153,
+          "Uveitis": 71
+        },
+        "test": {
+          "Cataract": 103,
+          "Conjunctivitis": 50,
+          "Eyelid": 65,
+          "Normal": 153,
+          "Uveitis": 71
+        }
+      },
+      "source_distribution": {
+        "mobile": 2077,
+        "primary": 874
+      },
+      "label_provenance": {
+        "upstream_public_label": 2951
+      },
+      "resolution_distribution": {
+        "bands": {
+          "below_100px": 782,
+          "100_to_223px": 756,
+          "224px_or_more": 1413
+        },
+        "min_side_px": {
+          "min": 41,
+          "median": 206.0,
+          "max": 3826
+        },
+        "by_class": {
+          "Cataract": {
+            "below_100px": 22,
+            "100_to_223px": 277,
+            "224px_or_more": 391
+          },
+          "Conjunctivitis": {
+            "below_100px": 0,
+            "100_to_223px": 53,
+            "224px_or_more": 284
+          },
+          "Eyelid": {
+            "below_100px": 87,
+            "100_to_223px": 343,
+            "224px_or_more": 1
+          },
+          "Normal": {
+            "below_100px": 648,
+            "100_to_223px": 0,
+            "224px_or_more": 372
+          },
+          "Uveitis": {
+            "below_100px": 25,
+            "100_to_223px": 83,
+            "224px_or_more": 365
+          }
+        }
+      },
+      "unique_group_ids": 2951,
+      "cross_split_group_leakage_count": 0,
+      "zero_cross_split_leakage_verified": true,
+      "cross_split_leaked_group_ids": [],
+      "confounding_risks": [
+        "Strong resolution confounding: 648/1020 Normal images are <100 px and 0/1020 are 100-223 px.",
+        "Eyelid class is heavily skewed to 100-223 px (only 1 image >= 224 px).",
+        "Upstream public Kaggle labels only; no clinical adjudication."
+      ],
+      "manifest_path": "variants/02_expanded_v1_corpus.csv"
+    },
+    "03_high_resolution_v1": {
+      "variant_id": "03_high_resolution_v1",
+      "description": "Subset of 02_expanded_v1_corpus with min(width, height) >= 224 px.",
+      "target_label_field": "label",
+      "total_images": 1413,
+      "split_counts": {
+        "train": 989,
+        "val": 220,
+        "test": 204
+      },
+      "class_counts": {
+        "Cataract": 391,
+        "Conjunctivitis": 284,
+        "Eyelid": 1,
+        "Normal": 372,
+        "Uveitis": 365
+      },
+      "per_class_per_split": {
+        "train": {
+          "Cataract": 275,
+          "Conjunctivitis": 199,
+          "Eyelid": 1,
+          "Normal": 252,
+          "Uveitis": 262
+        },
+        "val": {
+          "Cataract": 62,
+          "Conjunctivitis": 44,
+          "Normal": 62,
+          "Uveitis": 52
+        },
+        "test": {
+          "Cataract": 54,
+          "Conjunctivitis": 41,
+          "Normal": 58,
+          "Uveitis": 51
+        }
+      },
+      "source_distribution": {
+        "mobile": 1204,
+        "primary": 209
+      },
+      "label_provenance": {
+        "upstream_public_label": 1413
+      },
+      "resolution_distribution": {
+        "bands": {
+          "below_100px": 0,
+          "100_to_223px": 0,
+          "224px_or_more": 1413
+        },
+        "min_side_px": {
+          "min": 224,
+          "median": 640.0,
+          "max": 3826
+        },
+        "by_class": {
+          "Cataract": {
+            "below_100px": 0,
+            "100_to_223px": 0,
+            "224px_or_more": 391
+          },
+          "Conjunctivitis": {
+            "below_100px": 0,
+            "100_to_223px": 0,
+            "224px_or_more": 284
+          },
+          "Eyelid": {
+            "below_100px": 0,
+            "100_to_223px": 0,
+            "224px_or_more": 1
+          },
+          "Normal": {
+            "below_100px": 0,
+            "100_to_223px": 0,
+            "224px_or_more": 372
+          },
+          "Uveitis": {
+            "below_100px": 0,
+            "100_to_223px": 0,
+            "224px_or_more": 365
+          }
+        }
+      },
+      "unique_group_ids": 1413,
+      "cross_split_group_leakage_count": 0,
+      "zero_cross_split_leakage_verified": true,
+      "cross_split_leaked_group_ids": [],
+      "confounding_risks": [
+        "Eyelid class collapses to 1 train / 0 val / 0 test image >= 224 px.",
+        "All 224px_or_more Normal images originate from the mobile source; source/disease confounding remains.",
+        "Upstream public Kaggle labels only; no clinical adjudication."
+      ],
+      "manifest_path": "variants/03_high_resolution_v1.csv"
+    },
+    "04_resolution_balanced_v1": {
+      "variant_id": "04_resolution_balanced_v1",
+      "description": "Subset of 02_expanded_v1_corpus downsampled per (split, resolution_band) to balance Normal vs Abnormal.",
+      "target_label_field": "binary_label",
+      "total_images": 1012,
+      "split_counts": {
+        "train": 674,
+        "val": 174,
+        "test": 164
+      },
+      "class_counts": {
+        "Abnormal": 506,
+        "Normal": 506
+      },
+      "per_class_per_split": {
+        "train": {
+          "Abnormal": 337,
+          "Normal": 337
+        },
+        "val": {
+          "Abnormal": 87,
+          "Normal": 87
+        },
+        "test": {
+          "Abnormal": 82,
+          "Normal": 82
+        }
+      },
+      "source_distribution": {
+        "mobile": 821,
+        "primary": 191
+      },
+      "label_provenance": {
+        "upstream_public_label": 1012
+      },
+      "resolution_distribution": {
+        "bands": {
+          "below_100px": 268,
+          "100_to_223px": 0,
+          "224px_or_more": 744
+        },
+        "min_side_px": {
+          "min": 41,
+          "median": 640.0,
+          "max": 3826
+        },
+        "by_class": {
+          "Abnormal": {
+            "below_100px": 134,
+            "100_to_223px": 0,
+            "224px_or_more": 372
+          },
+          "Normal": {
+            "below_100px": 134,
+            "100_to_223px": 0,
+            "224px_or_more": 372
+          }
+        }
+      },
+      "unique_group_ids": 1012,
+      "cross_split_group_leakage_count": 0,
+      "zero_cross_split_leakage_verified": true,
+      "cross_split_leaked_group_ids": [],
+      "confounding_risks": [
+        "100_to_223px band drops completely (0 Normal images in that band).",
+        "Abnormal group is an aggregate of 4 heterogeneous conditions.",
+        "Upstream public Kaggle labels only; no clinical adjudication."
+      ],
+      "manifest_path": "variants/04_resolution_balanced_v1.csv"
+    },
+    "05_binary_normal_vs_abnormal_v1": {
+      "variant_id": "05_binary_normal_vs_abnormal_v1",
+      "description": "Full 02_expanded_v1_corpus relabeled as binary Normal vs Abnormal.",
+      "target_label_field": "binary_label",
+      "total_images": 2951,
+      "split_counts": {
+        "train": 2067,
+        "val": 442,
+        "test": 442
+      },
+      "class_counts": {
+        "Abnormal": 1931,
+        "Normal": 1020
+      },
+      "per_class_per_split": {
+        "train": {
+          "Abnormal": 1353,
+          "Normal": 714
+        },
+        "val": {
+          "Abnormal": 289,
+          "Normal": 153
+        },
+        "test": {
+          "Abnormal": 289,
+          "Normal": 153
+        }
+      },
+      "source_distribution": {
+        "mobile": 2077,
+        "primary": 874
+      },
+      "label_provenance": {
+        "upstream_public_label": 2951
+      },
+      "resolution_distribution": {
+        "bands": {
+          "below_100px": 782,
+          "100_to_223px": 756,
+          "224px_or_more": 1413
+        },
+        "min_side_px": {
+          "min": 41,
+          "median": 206.0,
+          "max": 3826
+        },
+        "by_class": {
+          "Abnormal": {
+            "below_100px": 134,
+            "100_to_223px": 756,
+            "224px_or_more": 1041
+          },
+          "Normal": {
+            "below_100px": 648,
+            "100_to_223px": 0,
+            "224px_or_more": 372
+          }
+        }
+      },
+      "unique_group_ids": 2951,
+      "cross_split_group_leakage_count": 0,
+      "zero_cross_split_leakage_verified": true,
+      "cross_split_leaked_group_ids": [],
+      "confounding_risks": [
+        "Retains severe Normal vs Abnormal resolution shortcut (<100 px vs >=100 px).",
+        "Abnormal aggregates 4 distinct conditions without clinical severity stratification.",
+        "Upstream public Kaggle labels only; no clinical adjudication."
+      ],
+      "manifest_path": "variants/05_binary_normal_vs_abnormal_v1.csv"
+    },
+    "06_class_restricted_highres_v1": {
+      "variant_id": "06_class_restricted_highres_v1",
+      "description": "Subset of 03_high_resolution_v1 excluding Eyelid (1 train / 0 val / 0 test >= 224 px).",
+      "target_label_field": "label",
+      "total_images": 1412,
+      "split_counts": {
+        "train": 988,
+        "val": 220,
+        "test": 204
+      },
+      "class_counts": {
+        "Cataract": 391,
+        "Conjunctivitis": 284,
+        "Normal": 372,
+        "Uveitis": 365
+      },
+      "per_class_per_split": {
+        "train": {
+          "Cataract": 275,
+          "Conjunctivitis": 199,
+          "Normal": 252,
+          "Uveitis": 262
+        },
+        "val": {
+          "Cataract": 62,
+          "Conjunctivitis": 44,
+          "Normal": 62,
+          "Uveitis": 52
+        },
+        "test": {
+          "Cataract": 54,
+          "Conjunctivitis": 41,
+          "Normal": 58,
+          "Uveitis": 51
+        }
+      },
+      "source_distribution": {
+        "mobile": 1203,
+        "primary": 209
+      },
+      "label_provenance": {
+        "upstream_public_label": 1412
+      },
+      "resolution_distribution": {
+        "bands": {
+          "below_100px": 0,
+          "100_to_223px": 0,
+          "224px_or_more": 1412
+        },
+        "min_side_px": {
+          "min": 224,
+          "median": 640.0,
+          "max": 3826
+        },
+        "by_class": {
+          "Cataract": {
+            "below_100px": 0,
+            "100_to_223px": 0,
+            "224px_or_more": 391
+          },
+          "Conjunctivitis": {
+            "below_100px": 0,
+            "100_to_223px": 0,
+            "224px_or_more": 284
+          },
+          "Normal": {
+            "below_100px": 0,
+            "100_to_223px": 0,
+            "224px_or_more": 372
+          },
+          "Uveitis": {
+            "below_100px": 0,
+            "100_to_223px": 0,
+            "224px_or_more": 365
+          }
+        }
+      },
+      "unique_group_ids": 1412,
+      "cross_split_group_leakage_count": 0,
+      "zero_cross_split_leakage_verified": true,
+      "cross_split_leaked_group_ids": [],
+      "confounding_risks": [
+        "Drops Eyelid class entirely; cannot screen for eyelid conditions.",
+        "Does not resolve source-level domain differences across remaining 4 classes.",
+        "Upstream public Kaggle labels only; no clinical adjudication."
+      ],
+      "manifest_path": "variants/06_class_restricted_highres_v1.csv"
+    }
+  }
+}
