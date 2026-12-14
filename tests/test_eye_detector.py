@@ -244,18 +244,24 @@ class EyeDetectorTests(unittest.TestCase):
             "bbox": torch.tensor([target, target, [0.0] * 4, [0.0] * 4, [0.0] * 4, target, target]),
             "content_bounds": torch.tensor([[0.0, 0.25, 1.0, 0.75]] * 7),
             "source_id": ["a", "a", "b", "b", "b", "a", "a"],
+            "image_id": [f"fixture-{i}" for i in range(7)],
+            "localizable": torch.tensor([1, 0, 0, 0, -1, 1, 1]),
             "full_face": torch.tensor([0, 1, 0, 0, -1, 0, 0]),
             "partial_crop": torch.tensor([0, 1, -1, -1, -1, 0, 0]),
             "obstruction": torch.tensor([0, 0, -1, -1, -1, 1, 0]),
             "closed_eye": torch.tensor([0, 0, -1, -1, -1, 0, 1]),
         }
-        metrics = evaluate(model, [batch], config=self.model_config)
+        metrics = evaluate(model, [batch], config=self.model_config, failure_limit=2)
         for key, expected in (
             ("samples", 7),
             ("non_eye_count", 2),
             ("reference_box_count", 4),
             ("presence_precision", 0.8),
             ("presence_recall", 1),
+            ("presence_false_negative_rate", 0),
+            ("localizability_accuracy", 5 / 6),
+            ("selective_presence_coverage", 4 / 6),
+            ("selective_presence_error", 0.25),
             ("non_eye_rejection_rate", 0.5),
             ("false_positive_rate", 0.5),
             ("mean_iou", 0.75),
@@ -266,6 +272,12 @@ class EyeDetectorTests(unittest.TestCase):
             with self.subTest(metric=key):
                 self.assertEqual(metrics[key], expected)
         self.assertEqual(metrics["presence_f1"], 8 / 9)
+        self.assertEqual(metrics["failure_examples"]["missed_localization"], {
+            "count": 2, "image_ids": ["fixture-1", "fixture-5"],
+        })
+        self.assertEqual(metrics["failure_examples"]["false_eye_candidate"], {
+            "count": 1, "image_ids": ["fixture-3"],
+        })
         self.assertEqual(metrics["by_source_id"]["b"]["false_positive_rate"], 0.5)
         self.assertEqual(metrics["confusion_counts"]["true_negative"], 1)
         self.assertEqual(metrics["emitted_iou_quartiles"], [0.625, 0.75, 0.875])

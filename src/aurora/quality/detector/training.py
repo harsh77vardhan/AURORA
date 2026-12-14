@@ -112,6 +112,14 @@ def _summarize(predictions):
     labels = positive[known_scores]
     matched = iou[emitted_box]
     proposal_iou = iou[known_box].nan_to_num(nan=0)
+    known_localizable = predictions["localizable"] >= 0
+    localizable_score = predictions["localizable_score"]
+    localizable_correct = (
+        (predictions["high_localizable"] == (predictions["localizable"] == 1))
+        & localizable_score.isfinite() & known_localizable
+    )
+    decided_known = (located | rejected) & (positive | negative)
+    routing_error = (rejected & positive) | (located & negative)
     return {
         "samples": count,
         "eye_present_count": positive_count,
@@ -120,6 +128,11 @@ def _summarize(predictions):
         "emitted_reference_box_count": int(emitted_box.sum()),
         "presence_precision": _ratio(true_positives, true_positives + false_positives),
         "presence_recall": _ratio(true_positives, positive_count),
+        "presence_false_negative_rate": _ratio(positive_count - true_positives, positive_count),
+        "localizability_known_count": int(known_localizable.sum()),
+        "localizability_accuracy": _ratio(int(localizable_correct.sum()), int(known_localizable.sum())),
+        "selective_presence_coverage": _ratio(int(decided_known.sum()), positive_count + negative_count),
+        "selective_presence_error": _ratio(int(routing_error.sum()), int(decided_known.sum())),
         "non_eye_rejection_rate": _ratio(int((rejected & negative).sum()), negative_count),
         "presence_f1": _ratio(2 * true_positives, positive_count + true_positives + false_positives),
         "confusion_counts": {
@@ -153,17 +166,21 @@ def _summarize(predictions):
 
 
 @torch.inference_mode()
-def evaluate(model, batches, config=None, *, max_batches=None, deadline=None):
+def evaluate(model, batches, config=None, *, max_batches=None, deadline=None, failure_limit=0):
     """Report research thresholds, sample denominators and known defect strata."""
+    if type(failure_limit) is not int or not 0 <= failure_limit <= 1000:
+        raise ValueError("failure_limit must be between 0 and 1000")
     config = model.config if config is None else config
     device = next(model.parameters()).device
     model.eval()
     fields = (
         "eye_present", "box_known", "high_presence", "candidate", "negative", "iou", "score",
+        "localizable", "localizable_score", "high_localizable",
         "hard_negative", "full_face", "partial_crop", "obstruction", "closed_eye",
     )
     collected = {name: [] for name in fields}
     groups = {"source_id": [], "capture_modality": []}
+    image_ids = []
     for original in islice(batches, max_batches):
         if deadline is not None and monotonic() >= deadline:
             raise TimeoutError("Budget expired during detector validation")
@@ -174,11 +191,17 @@ def evaluate(model, batches, config=None, *, max_batches=None, deadline=None):
         )
         logits = outputs["presence_logits"]
         scores = logits.sigmoid().masked_fill(~logits.isfinite(), float("nan"))
+        local_logits = outputs["localization_logits"]
+        local_scores = local_logits.sigmoid().masked_fill(~local_logits.isfinite(), float("nan"))
+        if failure_limit:
+            image_ids.extend(batch["image_id"])
         values = {
             "high_presence": scores >= config.presence_threshold,
             "candidate": candidate, "negative": negative,
             "iou": _aligned_iou(boxes, batch["bbox"]),
             "score": scores,
+            "localizable_score": local_scores,
+            "high_localizable": local_scores >= config.localization_threshold,
         }
         for name, values_for_group in groups.items():
             values_for_group.extend(batch.get(name, ["unknown"] * len(candidate)))
@@ -217,6 +240,26 @@ def evaluate(model, batches, config=None, *, max_batches=None, deadline=None):
             "recall": _ratio(hits, int(labels.sum())),
             "false_positive_rate": _ratio(int((high & ~labels).sum()), int((~labels).sum())),
         })
+    if failure_limit:
+        positive = combined["eye_present"] == 1
+        negative = combined["eye_present"] == 0
+        candidate = combined["candidate"]
+        box_known = combined["box_known"].bool()
+        masks = {
+            "missed_presence": positive & ~combined["high_presence"],
+            "false_non_eye_route": positive & combined["negative"],
+            "false_eye_candidate": negative & candidate,
+            "missed_localization": box_known & ~candidate,
+            "low_iou_candidate": box_known & candidate & (combined["iou"] < 0.5),
+            "candidate_on_full_face_control": (
+                (combined["full_face"] == 1) & (combined["localizable"] == 0) & candidate
+            ),
+        }
+        metrics["failure_examples"] = {
+            name: {"count": int(mask.sum()),
+                   "image_ids": [image_ids[index] for index in mask.nonzero().flatten()[:failure_limit]]}
+            for name, mask in masks.items()
+        }
     return metrics
 
 

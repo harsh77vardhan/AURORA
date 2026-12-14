@@ -68,7 +68,13 @@ def _load_checkpoint(path, expected_sha256, allow_synthetic, approval):
         raise ValueError("Unsupported detector checkpoint")
     require_use_approval(data_kind, digest, metadata, approval, allow_synthetic)
     model = load_exact_tensors(EyeLocalizationModel(config), checkpoint["state_dict"])
-    return model, data_kind, artifact_summary(digest, metadata, approval, data_kind)
+    return model, data_kind, artifact_summary(digest, metadata, approval, data_kind), metadata
+
+
+def load_research_model(model_path, *, expected_sha256, approval):
+    """Load an independently approved research model for offline evaluation."""
+    model, _, artifact, metadata = _load_checkpoint(model_path, expected_sha256, False, approval)
+    return model, artifact, metadata
 
 
 class LearnedEyeDetector:
@@ -80,7 +86,7 @@ class LearnedEyeDetector:
         self.artifact = None
         if model_path is not None:
             try:
-                self._model, self._data_kind, self.artifact = _load_checkpoint(
+                self._model, self._data_kind, self.artifact, _ = _load_checkpoint(
                     model_path, expected_sha256, allow_synthetic, approval,
                 )
             except Exception:  # noqa: BLE001 - Optional native backends fail closed.
