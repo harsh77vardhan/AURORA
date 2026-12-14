@@ -1,9 +1,13 @@
+import { submitScreening } from "./api.js";
+import { getConfig } from "./config.js";
 import { copy, questions, scenarios } from "./content.js";
 import { captureFrame, openPhoto, SAMPLE_URL, startCamera, stopCamera, verifyImage } from "./photo.js";
+import { evaluateUrgentSymptoms, getUrgentTriggers } from "./safety.js";
 import { renderDialog, renderScreen } from "./views.js";
 
 import { createQuestionAudio } from "./question-audio.js";
 
+const config = getConfig();
 const audio = createQuestionAudio();
 const app = document.getElementById("app");
 const dialog = document.getElementById("info");
@@ -11,7 +15,19 @@ const connection = document.getElementById("connection");
 const installButton = document.getElementById("install");
 const standalone = window.matchMedia("(display-mode: standalone)");
 const personalScreens = new Set(["questions", "capture", "review", "prepare", "result", "report", "referral"]);
-const newDraft = () => ({ screen: null, question: 0, editing: null, answers: {}, photo: null, reviewed: false });
+const newScreening = () => ({ status: "idle", progress: 0, result: null, error: null });
+const newDraft = () => ({
+  screen: null,
+  question: 0,
+  editing: null,
+  answers: {},
+  photo: null,
+  photoBlob: null,
+  reviewed: false,
+  urgentBypass: false,
+  urgentTriggers: [],
+  screening: newScreening(),
+});
 const state = {
   locale: "en",
   screen: "home",
@@ -74,11 +90,14 @@ function releaseCamera() {
 function releasePhoto() {
   if (state.draft.photo) URL.revokeObjectURL(state.draft.photo);
   state.draft.photo = null;
+  state.draft.photoBlob = null;
   state.draft.reviewed = false;
+  state.draft.screening = newScreening();
 }
 
 function readQuestion() {
-  audio.play(state.locale, questions[state.draft.question].id, words().audioError);
+  const t = words();
+  audio.play(state.locale, questions[state.draft.question].id, t.audioError, t.missingAudioNote);
 }
 
 function show(screen) {
@@ -180,6 +199,7 @@ async function loadPhoto(file, id) {
 
     releasePhoto();
     state.draft.photo = url;
+    state.draft.photoBlob = file;
     show("review");
   } catch (error) {
     if (id !== operation) return;
@@ -250,6 +270,19 @@ function continueQuestion(form) {
   }
 
   state.draft.answers[question.id] = question.multiple ? answers : answers[0];
+  state.draft.screening = newScreening();
+
+  if (evaluateUrgentSymptoms(state.draft.answers)) {
+    state.draft.urgentBypass = true;
+    state.draft.urgentTriggers = getUrgentTriggers(state.draft.answers);
+    state.draft.editing = null;
+    show("result");
+    return;
+  }
+
+  state.draft.urgentBypass = false;
+  state.draft.urgentTriggers = [];
+
   if (state.draft.question === questions.length - 1) {
     const target = state.draft.editing ? "report" : "capture";
     state.draft.editing = null;
@@ -277,6 +310,74 @@ function questionChange(input) {
   setFormError(null);
 }
 
+function updateUploadProgressDom(percent) {
+  if (state.screen !== "prepare") return;
+  const bar = app.querySelector(".upload-progress progress");
+  const label = app.querySelector(".upload-progress-label");
+  if (bar) bar.value = percent;
+  if (label) {
+    const t = words();
+    const hasPhoto = Boolean(state.draft.photoBlob || state.draft.photo);
+    label.textContent = hasPhoto && percent < 100
+      ? t.uploadProgress.replace("{percent}", percent)
+      : t.analyzing;
+  }
+}
+
+async function startPersonalScreening() {
+  if (state.sample) {
+    show("result");
+    return;
+  }
+  if (state.draft.urgentBypass || evaluateUrgentSymptoms(state.draft.answers)) {
+    state.draft.urgentBypass = true;
+    state.draft.urgentTriggers = getUrgentTriggers(state.draft.answers);
+    show("result");
+    return;
+  }
+
+  if (!navigator.onLine) {
+    state.draft.screening = { status: "error", progress: 0, result: null, error: { kind: "offline" } };
+    show("result");
+    return;
+  }
+
+  state.draft.screening = { status: "submitting", progress: 0, result: null, error: null };
+  show("prepare");
+  const id = operation;
+
+  try {
+    const result = await submitScreening({
+      baseUrl: config.apiBaseUrl,
+      timeoutMs: config.requestTimeoutMs,
+      locale: state.locale,
+      symptoms: state.draft.answers,
+      photoBlob: state.draft.photoBlob,
+      onProgress: (percent) => {
+        if (id !== operation) return;
+        state.draft.screening.progress = percent;
+        updateUploadProgressDom(percent);
+      },
+    });
+    if (id !== operation) return;
+    state.draft.screening = { status: "success", progress: 100, result, error: null };
+    show("result");
+  } catch (error) {
+    if (id !== operation) return;
+    state.draft.screening = {
+      status: "error",
+      progress: 0,
+      result: null,
+      error: {
+        kind: navigator.onLine ? (error?.kind || "network") : "offline",
+        message: error?.message || "",
+        status: error?.status || 0,
+      },
+    };
+    show("result");
+  }
+}
+
 function continueReview(form) {
   if (!form.elements.visible.checked) {
     setFormError("confirmVisual");
@@ -285,7 +386,7 @@ function continueReview(form) {
   }
 
   state.draft.reviewed = true;
-  show("prepare");
+  void startPersonalScreening();
 }
 
 function clearCheck() {
@@ -335,6 +436,7 @@ function saveReport() {
   if (!report || state.screen !== "report") return;
   const lines = [document.getElementById("screen-title").textContent, ""];
   if (state.sample) lines.push(words().simulated, "");
+  if (state.draft.urgentBypass) lines.push(words().urgentBypassBanner, "");
   for (const section of report.querySelectorAll(".report-section")) {
     lines.push(section.querySelector("h2").textContent);
     for (const row of section.querySelectorAll("dl > div")) {
@@ -362,7 +464,10 @@ const handlers = {
     state.draft.question = 0;
     show("questions");
   },
-  "audio-toggle": () => audio.toggle(state.locale, questions[state.draft.question].id, words().audioError),
+  "audio-toggle": () => {
+    const t = words();
+    audio.toggle(state.locale, questions[state.draft.question].id, t.audioError, t.missingAudioNote);
+  },
   "audio-speed": audio.changeSpeed,
   "audio-replay": readQuestion,
   home: () => show("home"),
@@ -387,9 +492,12 @@ const handlers = {
   },
   "skip-photo": () => {
     releasePhoto();
-    show("prepare");
+    void startPersonalScreening();
   },
   "prepare-back": () => show(state.sample ? "samples" : state.draft.photo ? "review" : "capture"),
+  "retry-screening": () => {
+    void startPersonalScreening();
+  },
   prepare: () => show("prepare"),
   result: () => show("result"),
   report: () => show("report"),
